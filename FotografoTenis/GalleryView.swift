@@ -5,8 +5,7 @@ struct GalleryView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var showAll = false
     @State private var confirmDelete = false
-    @State private var viewerStart: PhotoRecord?
-    @State private var viewerItems: [PhotoRecord] = []
+    @State private var viewer: ViewerRequest?
 
     private var items: [PhotoRecord] { store.ranked(includeAll: showAll) }
 
@@ -16,8 +15,7 @@ struct GalleryView: View {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 170), spacing: 6)], spacing: 6) {
                     ForEach(items) { r in
                         Button {
-                            viewerItems = items
-                            viewerStart = r
+                            viewer = ViewerRequest(items: items, startID: r.id)
                         } label: {
                             ThumbCell(store: store, record: r)
                         }
@@ -34,8 +32,8 @@ struct GalleryView: View {
             }
             .navigationTitle("Melhores fotos (\(items.count))")
             .navigationBarTitleDisplayMode(.inline)
-            .fullScreenCover(item: $viewerStart) { r in
-                PhotoPagerView(store: store, items: viewerItems, selection: r.id)
+            .fullScreenCover(item: $viewer) { req in
+                PhotoPagerView(store: store, items: req.items, selection: req.startID)
             }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { Button("Fechar") { dismiss() } }
@@ -80,4 +78,11 @@ struct ThumbCell: View {
             image = await store.thumbnail(for: record, maxPixel: 400)
         }
     }
+}
+
+/// Leva a lista e a foto inicial juntas para a tela cheia (evita abrir com a lista vazia).
+struct ViewerRequest: Identifiable {
+    let id = UUID()
+    let items: [PhotoRecord]
+    let startID: UUID
 }

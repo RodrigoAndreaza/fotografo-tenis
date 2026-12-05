@@ -129,6 +129,11 @@ struct PhotoPagerView: View {
 
             if showChrome, let r = current {
                 chrome(r).transition(.opacity)
+            } else if current == nil {
+                VStack(spacing: 12) {
+                    Text("Foto indisponível").foregroundStyle(.white)
+                    Button("Voltar") { dismiss() }.buttonStyle(.borderedProminent)
+                }
             }
         }
         .statusBarHidden(true)
