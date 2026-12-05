@@ -270,7 +270,8 @@ final class PhotoStore: ObservableObject {
                 cont.resume(returning: Self.loadThumb(url: url, maxPixel: maxPixel))
             }
         }
-        if let img = img { cache.setObject(img, forKey: key) }
+        // Imagens grandes não ficam no cache (memória); miniaturas sim.
+        if let img = img, maxPixel <= 1600 { cache.setObject(img, forKey: key) }
         return img
     }
 
@@ -285,48 +286,77 @@ final class PhotoStore: ObservableObject {
         return UIImage(cgImage: cg)
     }
 
-    // MARK: Recorte 4:5 centrado no jogador
+    // MARK: Recorte
 
-    func croppedImage(_ r: PhotoRecord) -> UIImage? {
+    /// Foto em resolução total, já "em pé" (orientação aplicada), com escala 1 (pontos = pixels).
+    func loadUpright(_ r: PhotoRecord) -> UIImage? {
         guard let img = UIImage(contentsOfFile: url(for: r).path) else { return nil }
-        let size = img.size
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
-        let upright = UIGraphicsImageRenderer(size: size, format: format).image { _ in
-            img.draw(in: CGRect(origin: .zero, size: size))
+        return UIGraphicsImageRenderer(size: img.size, format: format).image { _ in
+            img.draw(in: CGRect(origin: .zero, size: img.size))
         }
-        guard let cgFull = upright.cgImage else { return nil }
-        let W = CGFloat(cgFull.width), H = CGFloat(cgFull.height)
+    }
+
+    /// Recorte sugerido (em pixels da imagem) centrado no jogador, na proporção pedida (largura/altura).
+    func suggestedCropRect(_ r: PhotoRecord, imageSize: CGSize, aspect: CGFloat = 4.0 / 5.0) -> CGRect {
+        let W = imageSize.width, H = imageSize.height
         let b = r.bbox ?? CGRect(x: 0.3, y: 0.1, width: 0.4, height: 0.8)
         let bx = b.minX * W, by = b.minY * H, bw = b.width * W, bh = b.height * H
-
         var ch = min(H, bh * 1.3)
-        var cw = ch * 4 / 5
-        if cw > W { cw = W; ch = min(H, cw * 5 / 4) }
-        if cw < bw * 1.1 { cw = min(W, bw * 1.1); ch = min(H, cw * 5 / 4) }
+        var cw = ch * aspect
+        if cw > W { cw = W; ch = min(H, cw / aspect) }
+        if cw < bw * 1.1 { cw = min(W, bw * 1.1); ch = min(H, cw / aspect) }
         var x = bx + bw / 2 - cw / 2
         var y = by - (ch - bh) * 0.45
         x = min(max(0, x), W - cw)
         y = min(max(0, y), H - ch)
-        guard let cg = cgFull.cropping(to: CGRect(x: x, y: y, width: cw, height: ch).integral) else { return nil }
-        return UIImage(cgImage: cg)
+        return CGRect(x: x, y: y, width: cw, height: ch)
+    }
+
+    func croppedImage(_ r: PhotoRecord) -> UIImage? {
+        guard let up = loadUpright(r), let cg = up.cgImage else { return nil }
+        let rect = suggestedCropRect(r, imageSize: up.size).integral
+        guard let c = cg.cropping(to: rect) else { return nil }
+        return UIImage(cgImage: c)
     }
 
     // MARK: Exportar para Fotos
 
     func exportToPhotos(_ r: PhotoRecord, cropped: Bool, completion: @escaping (Bool) -> Void) {
-        PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
-            guard status == .authorized || status == .limited else {
-                DispatchQueue.main.async { completion(false) }
-                return
-            }
+        DispatchQueue.global(qos: .userInitiated).async {
             let data: Data?
             if cropped {
                 data = self.croppedImage(r)?.jpegData(compressionQuality: 0.95)
             } else {
                 data = try? Data(contentsOf: self.url(for: r))
             }
-            guard let d = data else {
+            self.saveToPhotos(data, completion: completion)
+        }
+    }
+
+    /// Salva exatamente a região escolhida no editor (em pixels da imagem em pé).
+    func exportCrop(image: UIImage, rect: CGRect, completion: @escaping (Bool) -> Void) {
+        DispatchQueue.global(qos: .userInitiated).async {
+            var data: Data?
+            if let cg = image.cgImage {
+                let bounds = CGRect(x: 0, y: 0, width: cg.width, height: cg.height)
+                let r = rect.integral.intersection(bounds)
+                if !r.isNull, r.width > 10, r.height > 10, let c = cg.cropping(to: r) {
+                    data = UIImage(cgImage: c).jpegData(compressionQuality: 0.95)
+                }
+            }
+            self.saveToPhotos(data, completion: completion)
+        }
+    }
+
+    private func saveToPhotos(_ data: Data?, completion: @escaping (Bool) -> Void) {
+        guard let d = data else {
+            DispatchQueue.main.async { completion(false) }
+            return
+        }
+        PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
+            guard status == .authorized || status == .limited else {
                 DispatchQueue.main.async { completion(false) }
                 return
             }
