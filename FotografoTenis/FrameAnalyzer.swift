@@ -65,29 +65,6 @@ final class FrameAnalyzer {
             bestBox = nil
         }
 
-        if doFace { requests.append(faceRequest) }
-        try? handler.perform(requests)
-
-        // Escolhe a maior pessoa em quadro (o jogador mais próximo da câmera).
-        var bestJoints: [J: CGPoint] = [:]
-        var bestBox: CGRect?
-        var bestArea: CGFloat = 0
-        for obs in poseRequest.results ?? [] {
-            guard let pts = try? obs.recognizedPoints(.all) else { continue }
-            var joints: [J: CGPoint] = [:]
-            for (name, p) in pts where p.confidence > 0.3 {
-                joints[name] = p.location
-            }
-            guard joints.count >= 6 else { continue }
-            let box = Self.boundingRect(Array(joints.values))
-            let area = box.width * box.height
-            if area > bestArea {
-                bestArea = area
-                bestJoints = joints
-                bestBox = box
-            }
-        }
-
         if doFace {
             let faces = faceRequest.results ?? []
             if let f = faces.max(by: { $0.boundingBox.width < $1.boundingBox.width }) {
