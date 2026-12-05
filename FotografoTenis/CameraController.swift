@@ -1,0 +1,196 @@
+import AVFoundation
+import UIKit
+
+/// Sessão de câmera: preview para análise + saída de foto com zero shutter lag
+/// e exposição manual (obturador rápido fixo, ISO ajustado em malha fechada).
+final class CameraController: NSObject {
+    let session = AVCaptureSession()
+    private let sessionQueue = DispatchQueue(label: "camera.session")
+    private let videoQueue = DispatchQueue(label: "camera.video", qos: .userInitiated)
+    private let photoOutput = AVCapturePhotoOutput()
+    private let videoOutput = AVCaptureVideoDataOutput()
+    private var device: AVCaptureDevice?
+    private var exposureTimer: DispatchSourceTimer?
+    private var shutterSeconds: Double = 1.0 / 1000.0
+    private var useHEVC = false
+
+    private var inFlight: [Int64: PhotoContext] = [:]
+    private let lock = NSLock()
+
+    private(set) var currentISO: Float = 0
+
+    var onFrame: ((CVPixelBuffer, CMTime) -> Void)?
+    var onPhoto: ((Data, PhotoContext) -> Void)?
+
+    func configure(completion: @escaping (Bool) -> Void) {
+        sessionQueue.async {
+            let ok = self.configureSession()
+            DispatchQueue.main.async { completion(ok) }
+        }
+    }
+
+    private func configureSession() -> Bool {
+        session.beginConfiguration()
+        session.sessionPreset = .photo
+
+        guard let dev = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back),
+              let input = try? AVCaptureDeviceInput(device: dev),
+              session.canAddInput(input) else {
+            session.commitConfiguration()
+            return false
+        }
+        session.addInput(input)
+        device = dev
+
+        if session.canAddOutput(photoOutput) { session.addOutput(photoOutput) }
+
+        videoOutput.alwaysDiscardsLateVideoFrames = true
+        videoOutput.videoSettings = [
+            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr8BiPlanarFullRange
+        ]
+        videoOutput.setSampleBufferDelegate(self, queue: videoQueue)
+        if session.canAddOutput(videoOutput) { session.addOutput(videoOutput) }
+
+        // App travado em paisagem (botão lateral à direita): rotação 0 = imagem em pé.
+        for output in [videoOutput as AVCaptureOutput, photoOutput as AVCaptureOutput] {
+            if let c = output.connection(with: .video), c.isVideoRotationAngleSupported(0) {
+                c.videoRotationAngle = 0
+            }
+        }
+
+        // Disparo responsivo: ZSL -> responsive capture -> fast capture (nessa ordem).
+        photoOutput.maxPhotoQualityPrioritization = .balanced
+        if photoOutput.isZeroShutterLagSupported { photoOutput.isZeroShutterLagEnabled = true }
+        if photoOutput.isResponsiveCaptureSupported { photoOutput.isResponsiveCaptureEnabled = true }
+        if photoOutput.isFastCapturePrioritizationSupported { photoOutput.isFastCapturePrioritizationEnabled = true }
+        useHEVC = photoOutput.availablePhotoCodecTypes.contains(.hevc)
+
+        session.commitConfiguration()
+
+        do {
+            try dev.lockForConfiguration()
+            if dev.isFocusModeSupported(.continuousAutoFocus) { dev.focusMode = .continuousAutoFocus }
+            if dev.isWhiteBalanceModeSupported(.continuousAutoWhiteBalance) {
+                dev.whiteBalanceMode = .continuousAutoWhiteBalance
+            }
+            if dev.isExposureModeSupported(.continuousAutoExposure) { dev.exposureMode = .continuousAutoExposure }
+            dev.unlockForConfiguration()
+        } catch {}
+        return true
+    }
+
+    func start() {
+        sessionQueue.async {
+            if !self.session.isRunning { self.session.startRunning() }
+            self.startExposureLoop()
+        }
+    }
+
+    func stop() {
+        sessionQueue.async {
+            self.exposureTimer?.cancel()
+            self.exposureTimer = nil
+            if self.session.isRunning { self.session.stopRunning() }
+        }
+    }
+
+    func setShutter(_ seconds: Double) {
+        sessionQueue.async { self.shutterSeconds = seconds }
+    }
+
+    // MARK: Exposição manual
+
+    private func startExposureLoop() {
+        guard exposureTimer == nil else { return }
+        let t = DispatchSource.makeTimerSource(queue: sessionQueue)
+        t.schedule(deadline: .now() + 1.0, repeating: 0.4)
+        t.setEventHandler { [weak self] in self?.adjustExposure() }
+        t.resume()
+        exposureTimer = t
+    }
+
+    /// Mantém o obturador fixo e corrige o ISO pelo desvio do fotômetro (EV).
+    private func adjustExposure() {
+        guard let d = device else { return }
+        let fmt = d.activeFormat
+        let minD = CMTimeGetSeconds(fmt.minExposureDuration)
+        let maxD = CMTimeGetSeconds(fmt.maxExposureDuration)
+        let target = min(max(shutterSeconds, minD), maxD)
+
+        var iso: Float
+        if d.exposureMode == .custom {
+            iso = d.iso
+            let offset = d.exposureTargetOffset
+            if abs(offset) > 0.12 { iso *= powf(2, -offset * 0.7) }
+            // obturador mudou nos ajustes: compensa
+            let current = CMTimeGetSeconds(d.exposureDuration)
+            if current > 0, abs(current - target) / target > 0.05 {
+                iso *= Float(current / target)
+            }
+        } else {
+            let auto = CMTimeGetSeconds(d.exposureDuration)
+            iso = d.iso * Float(max(auto, 1e-5) / target)
+        }
+        iso = min(max(iso, fmt.minISO), fmt.maxISO)
+
+        do {
+            try d.lockForConfiguration()
+            d.setExposureModeCustom(duration: CMTime(seconds: target, preferredTimescale: 1_000_000),
+                                    iso: iso, completionHandler: nil)
+            d.unlockForConfiguration()
+            currentISO = iso
+        } catch {}
+    }
+
+    /// Ponto de foco em coordenadas normalizadas com origem em cima à esquerda.
+    func setPointOfInterest(_ p: CGPoint) {
+        sessionQueue.async {
+            guard let d = self.device, d.isFocusPointOfInterestSupported else { return }
+            do {
+                try d.lockForConfiguration()
+                d.focusPointOfInterest = CGPoint(x: min(max(p.x, 0), 1), y: min(max(p.y, 0), 1))
+                if d.isFocusModeSupported(.continuousAutoFocus) { d.focusMode = .continuousAutoFocus }
+                d.unlockForConfiguration()
+            } catch {}
+        }
+    }
+
+    // MARK: Disparo
+
+    func capture(context: PhotoContext) {
+        sessionQueue.async {
+            let settings: AVCapturePhotoSettings
+            if self.useHEVC {
+                settings = AVCapturePhotoSettings(format: [AVVideoCodecKey: AVVideoCodecType.hevc])
+            } else {
+                settings = AVCapturePhotoSettings()
+            }
+            settings.photoQualityPrioritization = .balanced
+            settings.flashMode = .off
+            self.lock.lock()
+            self.inFlight[settings.uniqueID] = context
+            self.lock.unlock()
+            self.photoOutput.capturePhoto(with: settings, delegate: self)
+        }
+    }
+}
+
+extension CameraController: AVCaptureVideoDataOutputSampleBufferDelegate {
+    func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer,
+                       from connection: AVCaptureConnection) {
+        guard let pb = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
+        onFrame?(pb, CMSampleBufferGetPresentationTimeStamp(sampleBuffer))
+    }
+}
+
+extension CameraController: AVCapturePhotoCaptureDelegate {
+    func photoOutput(_ output: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto,
+                     error: Error?) {
+        let uid = photo.resolvedSettings.uniqueID
+        lock.lock()
+        let ctx = inFlight.removeValue(forKey: uid)
+        lock.unlock()
+        guard error == nil, let data = photo.fileDataRepresentation(), let ctx = ctx else { return }
+        onPhoto?(data, ctx)
+    }
+}

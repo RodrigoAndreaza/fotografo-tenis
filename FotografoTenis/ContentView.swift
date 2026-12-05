@@ -1,0 +1,123 @@
+import SwiftUI
+
+struct ContentView: View {
+    @EnvironmentObject var model: AppModel
+    @State private var showGallery = false
+    @State private var showSettings = false
+
+    var body: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+
+            if model.cameraReady {
+                CameraPreview(session: model.camera.session).ignoresSafeArea()
+            }
+            if model.showOverlay {
+                OverlayView(stats: model.stats).ignoresSafeArea().allowsHitTesting(false)
+            }
+            if model.flash {
+                Color.white.opacity(0.35).ignoresSafeArea().allowsHitTesting(false)
+            }
+
+            HStack(alignment: .top) {
+                if model.showOverlay {
+                    ScoreHUD(stats: model.stats, shutter: model.settings.shutter)
+                }
+                Spacer()
+                controls
+            }
+            .padding()
+
+            if model.cameraDenied {
+                Text("Permita o acesso à câmera em Ajustes > Fotógrafo.")
+                    .padding()
+                    .background(.black.opacity(0.8), in: RoundedRectangle(cornerRadius: 12))
+            }
+        }
+        .onAppear { model.start() }
+        .sheet(isPresented: $showGallery) { GalleryView(store: model.store) }
+        .sheet(isPresented: $showSettings) { SettingsView().environmentObject(model) }
+    }
+
+    private var controls: some View {
+        VStack(spacing: 14) {
+            Button { showSettings = true } label: {
+                Image(systemName: "slider.horizontal.3").font(.title2).frame(width: 52, height: 52)
+                    .background(.black.opacity(0.55), in: Circle())
+            }
+            Spacer()
+            Button { model.armed.toggle() } label: {
+                ZStack {
+                    Circle().stroke(Color.white, lineWidth: 4).frame(width: 78, height: 78)
+                    if model.armed {
+                        RoundedRectangle(cornerRadius: 6).fill(Color.red).frame(width: 32, height: 32)
+                    } else {
+                        Circle().fill(Color.red).frame(width: 64, height: 64)
+                    }
+                }
+            }
+            Text(statusText)
+                .font(.caption.bold().monospacedDigit())
+                .multilineTextAlignment(.center)
+                .padding(6)
+                .background(.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 8))
+            Spacer()
+            Button { showGallery = true } label: {
+                Image(systemName: "photo.stack").font(.title2).frame(width: 52, height: 52)
+                    .background(.black.opacity(0.55), in: Circle())
+            }
+        }
+        .foregroundStyle(.white)
+    }
+
+    private var statusText: String {
+        if !model.armed { return "Pronto" }
+        if model.settings.calibrationMode { return "Calibração\n\(model.simulatedShots) disparos" }
+        return "Fotografando\n\(model.sessionShots) disparos"
+    }
+}
+
+struct SettingsView: View {
+    @EnvironmentObject var model: AppModel
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Câmera") {
+                    Picker("Obturador", selection: $model.settings.shutter) {
+                        Text("1/500 s").tag(1.0 / 500.0)
+                        Text("1/1000 s").tag(1.0 / 1000.0)
+                        Text("1/2000 s").tag(1.0 / 2000.0)
+                    }
+                    Stepper("Fotos por rajada: \(model.settings.burstCount)",
+                            value: $model.settings.burstCount, in: 1...5)
+                }
+                Section {
+                    VStack(alignment: .leading) {
+                        Text("Exigência do fotógrafo: \(Int(model.settings.baseThreshold * 100))")
+                        Slider(value: $model.settings.baseThreshold, in: 0.4...0.9)
+                    }
+                    VStack(alignment: .leading) {
+                        Text("Sensibilidade ao golpe: \(String(format: "%.1f", model.settings.actionSensitivity))×")
+                        Slider(value: $model.settings.actionSensitivity, in: 0.5...2.0)
+                    }
+                } header: {
+                    Text("Decisão")
+                } footer: {
+                    Text("Exigência maior = menos fotos, só os melhores momentos. Aumente a sensibilidade se golpes não estiverem sendo reconhecidos.")
+                }
+                Section {
+                    Toggle("Modo calibração (não fotografa)", isOn: $model.settings.calibrationMode)
+                    Toggle("Mostrar painel e esqueleto", isOn: $model.showOverlay)
+                } footer: {
+                    Text("Na calibração o app só pisca a tela onde teria disparado. Use para ajustar a exigência antes de gastar memória.")
+                }
+            }
+            .navigationTitle("Ajustes")
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("OK") { dismiss() } }
+            }
+        }
+    }
+}

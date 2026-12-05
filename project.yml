@@ -1,0 +1,22 @@
+name: FotografoTenis
+options:
+  bundleIdPrefix: com.rodrigoandreaza
+  deploymentTarget:
+    iOS: "17.0"
+targets:
+  FotografoTenis:
+    type: application
+    platform: iOS
+    sources:
+      - path: FotografoTenis
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.rodrigoandreaza.fotografotenis
+        INFOPLIST_FILE: FotografoTenis/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        MARKETING_VERSION: "0.1"
+        CURRENT_PROJECT_VERSION: "1"
+        IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+        ENABLE_BITCODE: NO
