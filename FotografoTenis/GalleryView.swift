@@ -7,6 +7,9 @@ struct GalleryView: View {
     @State private var confirmDelete = false
     @State private var viewer: ViewerRequest?
     @State private var filter = 0   // 0 todos, 1 fotos, 2 vídeos
+    @State private var selecting = false
+    @State private var selected = Set<UUID>()
+    @State private var confirmDeleteSelected = false
 
     private var items: [PhotoRecord] {
         let all = store.ranked(includeAll: showAll)
@@ -23,9 +26,27 @@ struct GalleryView: View {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 170), spacing: 6)], spacing: 6) {
                     ForEach(items) { r in
                         Button {
-                            viewer = ViewerRequest(items: items, startID: r.id)
+                            if selecting {
+                                if selected.contains(r.id) { selected.remove(r.id) } else { selected.insert(r.id) }
+                            } else {
+                                viewer = ViewerRequest(items: items, startID: r.id)
+                            }
                         } label: {
                             ThumbCell(store: store, record: r)
+                                .overlay(alignment: .topTrailing) {
+                                    if selecting {
+                                        Image(systemName: selected.contains(r.id) ? "checkmark.circle.fill" : "circle")
+                                            .font(.title2)
+                                            .foregroundStyle(selected.contains(r.id) ? Color.blue : Color.white)
+                                            .background(Circle().fill(.black.opacity(0.35)))
+                                            .padding(6)
+                                    }
+                                }
+                                .overlay {
+                                    if selecting && selected.contains(r.id) {
+                                        Rectangle().stroke(Color.blue, lineWidth: 3)
+                                    }
+                                }
                         }
                         .buttonStyle(.plain)
                     }
@@ -55,9 +76,45 @@ struct GalleryView: View {
                     .frame(width: 260)
                 }
                 ToolbarItemGroup(placement: .topBarTrailing) {
-                    Toggle(isOn: $showAll) { Text("Todas") }.toggleStyle(.button)
-                    Button(role: .destructive) { confirmDelete = true } label: { Image(systemName: "trash") }
+                    if selecting {
+                        Button(selected.count == items.count && !items.isEmpty ? "Desmarcar" : "Todos") {
+                            if selected.count == items.count { selected.removeAll() } else { selected = Set(items.map { $0.id }) }
+                        }
+                        Button("OK") { selecting = false; selected.removeAll() }.bold()
+                    } else {
+                        Toggle(isOn: $showAll) { Text("Rajadas") }.toggleStyle(.button)
+                        Button("Selecionar") { selecting = true }
+                        Button(role: .destructive) { confirmDelete = true } label: { Image(systemName: "trash") }
+                    }
                 }
+            }
+            .safeAreaInset(edge: .bottom) {
+                if selecting {
+                    HStack {
+                        Text(selected.isEmpty ? "Toque para selecionar" : "\(selected.count) selecionado(s)")
+                            .font(.subheadline)
+                        Spacer()
+                        Button(role: .destructive) { confirmDeleteSelected = true } label: {
+                            Label("Apagar", systemImage: "trash")
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(.red)
+                        .disabled(selected.isEmpty)
+                    }
+                    .padding(.horizontal)
+                    .padding(.vertical, 10)
+                    .background(.ultraThinMaterial)
+                }
+            }
+            .confirmationDialog("Apagar \(selected.count) item(ns) do app?", isPresented: $confirmDeleteSelected,
+                                titleVisibility: .visible) {
+                Button("Apagar", role: .destructive) {
+                    store.deleteSelected(selected)
+                    selected.removeAll()
+                    selecting = false
+                }
+            } message: {
+                Text("Não pode ser desfeito. O que já foi salvo na galeria do iPhone não é afetado.")
             }
             .confirmationDialog("Apagar todas as fotos do app?", isPresented: $confirmDelete,
                                 titleVisibility: .visible) {

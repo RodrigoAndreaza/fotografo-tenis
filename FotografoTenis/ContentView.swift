@@ -46,6 +46,7 @@ struct ContentView: View {
                     .background(.black.opacity(0.55), in: Circle())
             }
             Spacer()
+            ModeSelector(mode: $model.captureMode)
             Button { model.armed.toggle() } label: {
                 ZStack {
                     Circle().stroke(Color.white, lineWidth: 4).frame(width: 78, height: 78)
@@ -78,7 +79,38 @@ struct ContentView: View {
     private var statusText: String {
         if !model.armed { return "Pronto" }
         if model.settings.calibrationMode { return "Calibração\n\(model.simulatedShots) disparos" }
-        return "Fotografando\n\(model.sessionShots) disparos"
+        switch model.captureMode {
+        case .fotos: return "Fotografando\n\(model.sessionShots) disparos"
+        case .videos: return "Filmando\n\(model.sessionClips) clipes"
+        case .ambos: return "Fotos e vídeos\n\(model.sessionShots) disparos · \(model.sessionClips) clipes"
+        }
+    }
+}
+
+/// Seletor rápido na tela principal: Foto, Vídeo ou os dois.
+struct ModeSelector: View {
+    @Binding var mode: CaptureMode
+
+    var body: some View {
+        VStack(spacing: 0) {
+            item(.fotos, icon: "camera.fill", label: "Foto")
+            item(.videos, icon: "video.fill", label: "Vídeo")
+            item(.ambos, icon: "square.stack.fill", label: "Ambos")
+        }
+        .background(.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    private func item(_ m: CaptureMode, icon: String, label: String) -> some View {
+        Button { mode = m } label: {
+            VStack(spacing: 2) {
+                Image(systemName: icon).font(.system(size: 15, weight: .semibold))
+                Text(label).font(.system(size: 10, weight: .semibold))
+            }
+            .frame(width: 58, height: 40)
+            .foregroundStyle(mode == m ? Color.yellow : Color.white.opacity(0.85))
+            .background(mode == m ? Color.white.opacity(0.15) : Color.clear,
+                        in: RoundedRectangle(cornerRadius: 10))
+        }
     }
 }
 

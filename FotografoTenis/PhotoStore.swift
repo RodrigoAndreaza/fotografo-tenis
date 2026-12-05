@@ -223,14 +223,19 @@ final class PhotoStore: ObservableObject {
         return Set(kept.map { $0.id })
     }
 
-    private func delete(ids: Set<UUID>) {
+    /// Apaga o que o usuário selecionou na galeria (inclusive favoritas, se selecionadas).
+    func deleteSelected(_ ids: Set<UUID>) {
+        delete(ids: ids, countAsDiscarded: false)
+    }
+
+    private func delete(ids: Set<UUID>, countAsDiscarded: Bool = true) {
         let victims = records.filter { ids.contains($0.id) }
         records.removeAll { ids.contains($0.id) }
         for v in victims {
             cache.removeObject(forKey: "\(v.id.uuidString)-400" as NSString)
             cache.removeObject(forKey: "\(v.id.uuidString)-2400" as NSString)
         }
-        discardedThisSession += victims.count
+        if countAsDiscarded { discardedThisSession += victims.count }
         persist()
         let files = victims.map { url(for: $0) } + victims.compactMap { videoURL(for: $0) }
         ioQueue.async { for f in files { try? FileManager.default.removeItem(at: f) } }
