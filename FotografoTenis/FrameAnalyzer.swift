@@ -8,6 +8,8 @@ final class FrameAnalyzer {
     private let faceRequest = VNDetectFaceCaptureQualityRequest()
     private var frameCount = 0
     private var lastFaceQuality: Float?
+    private var stableCount = 0
+    private var lastCenter: CGPoint?
 
     func analyze(_ pb: CVPixelBuffer, time: Double) -> FrameObservation {
         frameCount += 1
@@ -15,6 +17,54 @@ final class FrameAnalyzer {
         let handler = VNImageRequestHandler(cvPixelBuffer: pb, orientation: .up, options: [:])
         let doFace = frameCount % 3 == 0
         var requests: [VNRequest] = [poseRequest]
+        if doFace { requests.append(faceRequest) }
+        try? handler.perform(requests)
+
+        // Escolhe a maior pessoa em quadro, descartando detecções implausíveis
+        // (texturas, reflexos, padrões de tela) que geravam "esqueletos fantasmas".
+        let aspect = size.height > 0 ? size.width / size.height : 4.0 / 3.0
+        var bestJoints: [J: CGPoint] = [:]
+        var bestBox: CGRect?
+        var bestArea: CGFloat = 0
+        for obs in poseRequest.results ?? [] {
+            guard let pts = try? obs.recognizedPoints(.all) else { continue }
+            var joints: [J: CGPoint] = [:]
+            var confSum: Float = 0
+            for (name, p) in pts where p.confidence > 0.3 {
+                joints[name] = p.location
+                confSum += p.confidence
+            }
+            guard joints.count >= 8 else { continue }
+            guard confSum / Float(joints.count) >= 0.45 else { continue }
+            let hasShoulder = joints[.leftShoulder] != nil || joints[.rightShoulder] != nil
+            let hasHip = joints[.leftHip] != nil || joints[.rightHip] != nil
+            guard hasShoulder && hasHip else { continue }
+            let box = Self.boundingRect(Array(joints.values))
+            guard box.height > 0.06 else { continue }
+            let ratio = box.height / max(box.width * aspect, 0.001)
+            guard ratio > 0.6 && ratio < 8 else { continue }
+            let area = box.width * box.height
+            if area > bestArea {
+                bestArea = area
+                bestJoints = joints
+                bestBox = box
+            }
+        }
+
+        // Só aceita quem aparece em quadros seguidos no mesmo lugar (detecção estável).
+        if let b = bestBox {
+            let c = CGPoint(x: b.midX, y: b.midY)
+            if let lc = lastCenter, hypot(c.x - lc.x, c.y - lc.y) < 0.15 { stableCount += 1 } else { stableCount = 1 }
+            lastCenter = c
+        } else {
+            stableCount = 0
+            lastCenter = nil
+        }
+        if stableCount < 3 {
+            bestJoints = [:]
+            bestBox = nil
+        }
+
         if doFace { requests.append(faceRequest) }
         try? handler.perform(requests)
 

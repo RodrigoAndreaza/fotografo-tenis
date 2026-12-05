@@ -1,6 +1,7 @@
 import SwiftUI
 import Combine
 import AVFoundation
+import QuartzCore
 
 final class AppModel: ObservableObject {
     let camera = CameraController()
@@ -55,6 +56,7 @@ final class AppModel: ObservableObject {
 
     // Estado da fila de vídeo da câmera
     private var analysisBusy = false
+    private var busySince: CFTimeInterval = 0
     private var videoActive = false
     // Estado da fila de análise
     private var frameIndex = 0
@@ -116,8 +118,11 @@ final class AppModel: ObservableObject {
 
     private func handle(_ sb: CMSampleBuffer) {
         if videoActive { recorder.append(sb) }
+        // Segurança: se a análise travar por mais de 1 s, libera de novo.
+        if analysisBusy && CACurrentMediaTime() - busySince > 1.0 { analysisBusy = false }
         guard !analysisBusy, let pb = CMSampleBufferGetImageBuffer(sb) else { return }
         analysisBusy = true
+        busySince = CACurrentMediaTime()
         let t = CMSampleBufferGetPresentationTimeStamp(sb).seconds
         analysisQueue.async {
             self.analyze(pb, t)

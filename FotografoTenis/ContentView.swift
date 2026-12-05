@@ -1,4 +1,5 @@
 import SwiftUI
+import Combine
 
 struct ContentView: View {
     @EnvironmentObject var model: AppModel
@@ -35,6 +36,13 @@ struct ContentView: View {
             }
         }
         .onAppear { model.start() }
+        // Se a análise parar de atualizar, limpa o esqueleto em vez de deixá-lo congelado.
+        .onReceive(Timer.publish(every: 0.5, on: .main, in: .common).autoconnect()) { _ in
+            let st = model.stats
+            if (st.breakdown.hasSubject || !st.joints.isEmpty) && Date().timeIntervalSince(st.updated) > 0.8 {
+                model.stats = LiveStats()
+            }
+        }
         .sheet(isPresented: $showGallery) { GalleryView(store: model.store) }
         .sheet(isPresented: $showSettings) { SettingsView(store: model.store).environmentObject(model) }
     }

@@ -79,6 +79,7 @@ struct LiveStats {
     var bodyBox: CGRect? = nil
     var imageSize: CGSize = .zero
     var iso: Float = 0
+    var updated = Date()
 }
 
 /// Contexto anexado a cada disparo.
