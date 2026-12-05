@@ -7,12 +7,15 @@ final class AppModel: ObservableObject {
     let store = PhotoStore()
     private let analyzer = FrameAnalyzer()
     private let engine = ScoringEngine()
+    private lazy var recorder = ClipRecorder(queue: camera.videoQueue, outDir: store.folder)
+    private let analysisQueue = DispatchQueue(label: "analysis", qos: .userInitiated)
 
     @Published var stats = LiveStats()
     @Published var cameraReady = false
     @Published var cameraDenied = false
     @Published var flash = false
     @Published var sessionShots = 0
+    @Published var sessionClips = 0
     @Published var simulatedShots = 0
     @Published var showOverlay = true
 
@@ -22,6 +25,7 @@ final class AppModel: ObservableObject {
                 engine.resetSession()
                 store.beginSession()
                 sessionShots = 0
+                sessionClips = 0
                 simulatedShots = 0
             } else if !armed && oldValue {
                 store.endSession()
@@ -35,13 +39,41 @@ final class AppModel: ObservableObject {
         didSet { pushSettings() }
     }
 
-    // Estado da fila de vídeo
+    @Published var captureMode: CaptureMode = .ambos {
+        didSet {
+            UserDefaults.standard.set(captureMode.rawValue, forKey: "captureMode")
+            pushSettings()
+        }
+    }
+
+    @Published var clipLength: Double = 4.5 {
+        didSet {
+            UserDefaults.standard.set(clipLength, forKey: "clipLength")
+            recorder.configure(clipLength: clipLength)
+        }
+    }
+
+    // Estado da fila de vídeo da câmera
+    private var analysisBusy = false
+    private var videoActive = false
+    // Estado da fila de análise
     private var frameIndex = 0
     private var lastFocusTime = 0.0
 
     init() {
-        camera.onFrame = { [weak self] pb, time in self?.handle(pb, time) }
+        if let m = UserDefaults.standard.string(forKey: "captureMode"), let mode = CaptureMode(rawValue: m) {
+            captureMode = mode
+        }
+        let len = UserDefaults.standard.double(forKey: "clipLength")
+        if len >= 3 && len <= 6 { clipLength = len }
+
+        camera.onFrame = { [weak self] sb in self?.handle(sb) }
         camera.onPhoto = { [weak self] data, ctx in self?.store.add(data: data, context: ctx) }
+        recorder.configure(clipLength: clipLength)
+        recorder.onClip = { [weak self] clip in
+            self?.store.addClip(clip)
+            DispatchQueue.main.async { self?.sessionClips += 1 }
+        }
     }
 
     func start() {
@@ -75,22 +107,42 @@ final class AppModel: ObservableObject {
         s.armed = armed
         engine.settings = s
         camera.setShutter(s.shutter)
+        let video = armed && captureMode.videos && !s.calibrationMode
+        camera.videoQueue.async { self.videoActive = video }
+        recorder.setActive(video)
     }
 
-    // MARK: Fila de vídeo (cada frame)
+    // MARK: Fila de vídeo (cada frame): grava e entrega à análise quando ela está livre
 
-    private func handle(_ pb: CVPixelBuffer, _ time: CMTime) {
+    private func handle(_ sb: CMSampleBuffer) {
+        if videoActive { recorder.append(sb) }
+        guard !analysisBusy, let pb = CMSampleBufferGetImageBuffer(sb) else { return }
+        analysisBusy = true
+        let t = CMSampleBufferGetPresentationTimeStamp(sb).seconds
+        analysisQueue.async {
+            self.analyze(pb, t)
+            self.camera.videoQueue.async { self.analysisBusy = false }
+        }
+    }
+
+    // MARK: Fila de análise
+
+    private func analyze(_ pb: CVPixelBuffer, _ t: Double) {
         frameIndex += 1
-        // Aquecendo: analisa 1 frame a cada 2.
         if ProcessInfo.processInfo.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue,
            frameIndex % 2 == 0 {
             return
         }
-        let t = time.seconds
         let obs = analyzer.analyze(pb, time: t)
         let d = engine.process(obs)
+        let mode = captureMode
 
-        if d.fire { trigger(d) }
+        if d.fire && mode.photos { trigger(d) }
+
+        if mode.videos && armed && !settings.calibrationMode {
+            recorder.noteScore(time: t, total: d.breakdown.total, motion: d.breakdown.bodyMotion)
+            if d.strokeEvent { recorder.markEvent(time: t, category: d.breakdown.category) }
+        }
 
         if let fp = d.focusPoint, t - lastFocusTime > 0.6 {
             lastFocusTime = t

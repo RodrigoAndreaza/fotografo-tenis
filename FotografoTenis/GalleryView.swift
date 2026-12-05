@@ -6,8 +6,16 @@ struct GalleryView: View {
     @State private var showAll = false
     @State private var confirmDelete = false
     @State private var viewer: ViewerRequest?
+    @State private var filter = 0   // 0 todos, 1 fotos, 2 vídeos
 
-    private var items: [PhotoRecord] { store.ranked(includeAll: showAll) }
+    private var items: [PhotoRecord] {
+        let all = store.ranked(includeAll: showAll)
+        switch filter {
+        case 1: return all.filter { !$0.isVideo }
+        case 2: return all.filter { $0.isVideo }
+        default: return all
+        }
+    }
 
     var body: some View {
         NavigationStack {
@@ -30,13 +38,22 @@ struct GalleryView: View {
                                            description: Text("Inicie uma sessão e deixe o fotógrafo trabalhar."))
                 }
             }
-            .navigationTitle("Melhores fotos (\(items.count))")
+            .navigationTitle("\(items.count)")
             .navigationBarTitleDisplayMode(.inline)
             .fullScreenCover(item: $viewer) { req in
                 PhotoPagerView(store: store, items: req.items, selection: req.startID)
             }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { Button("Fechar") { dismiss() } }
+                ToolbarItem(placement: .principal) {
+                    Picker("Tipo", selection: $filter) {
+                        Text("Tudo").tag(0)
+                        Text("Fotos").tag(1)
+                        Text("Vídeos").tag(2)
+                    }
+                    .pickerStyle(.segmented)
+                    .frame(width: 260)
+                }
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Toggle(isOn: $showAll) { Text("Todas") }.toggleStyle(.button)
                     Button(role: .destructive) { confirmDelete = true } label: { Image(systemName: "trash") }
@@ -68,7 +85,7 @@ struct ThumbCell: View {
                     }
                 }
                 .clipped()
-            Text("\(record.isFavorite ? "★ " : "")\(Int(record.score * 100)) · \(record.category.label)")
+            Text("\(record.isFavorite ? "★ " : "")\(record.isVideo ? "▶︎ " + String(format: "%.1fs · ", record.duration ?? 0) : "")\(Int(record.score * 100)) · \(record.category.label)")
                 .font(.caption2.bold())
                 .padding(4)
                 .background(.black.opacity(0.6))

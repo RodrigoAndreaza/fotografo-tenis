@@ -85,7 +85,7 @@ struct ContentView: View {
 struct SessionCounter: View {
     @ObservedObject var store: PhotoStore
     var body: some View {
-        Text("\(store.keptThisSession) guardadas\n\(store.discardedThisSession) descartadas")
+        Text("\(store.keptThisSession) fotos · \(store.clipsThisSession) vídeos\n\(store.discardedThisSession) descartados")
             .foregroundStyle(.secondary)
     }
 }
@@ -98,8 +98,27 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    Picker("Capturar", selection: $model.captureMode) {
+                        ForEach(CaptureMode.allCases) { m in Text(m.label).tag(m) }
+                    }
+                    .pickerStyle(.segmented)
+                    if model.captureMode.videos {
+                        VStack(alignment: .leading) {
+                            Text("Duração do clipe: \(String(format: "%.1f", model.clipLength)) s (≈\(String(format: "%.1f", model.clipLength * 0.68)) s antes do golpe)")
+                            Slider(value: $model.clipLength, in: 3...6, step: 0.5)
+                        }
+                        Stepper("Guardar os \(store.clipKeepCount) melhores vídeos por sessão",
+                                value: $store.clipKeepCount, in: 3...30)
+                    }
+                } header: {
+                    Text("Captura")
+                } footer: {
+                    Text("O vídeo é gravado continuamente e só é guardado quando um golpe é detectado: o clipe pega a corrida até a bola e a finalização. Com obturador muito rápido o movimento no vídeo fica 'picotado'; para vídeos, 1/250 ou 1/500 fica mais natural.")
+                }
                 Section("Câmera") {
                     Picker("Obturador", selection: $model.settings.shutter) {
+                        Text("1/250 s").tag(1.0 / 250.0)
                         Text("1/500 s").tag(1.0 / 500.0)
                         Text("1/1000 s").tag(1.0 / 1000.0)
                         Text("1/2000 s").tag(1.0 / 2000.0)

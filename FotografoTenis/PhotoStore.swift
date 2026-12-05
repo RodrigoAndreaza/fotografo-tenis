@@ -12,6 +12,9 @@ final class PhotoStore: ObservableObject {
     @Published var keepCount: Int = 30 {
         didSet { UserDefaults.standard.set(keepCount, forKey: "keepCount"); scheduleCurate(delay: 0.3) }
     }
+    @Published var clipKeepCount: Int = 10 {
+        didSet { UserDefaults.standard.set(clipKeepCount, forKey: "clipKeepCount"); scheduleCurate(delay: 0.3) }
+    }
     @Published var autoClean: Bool = true {
         didSet { UserDefaults.standard.set(autoClean, forKey: "autoClean"); scheduleCurate(delay: 0.3) }
     }
@@ -33,11 +36,20 @@ final class PhotoStore: ObservableObject {
         }
         let k = UserDefaults.standard.integer(forKey: "keepCount")
         keepCount = k > 0 ? k : 30
+        let ck = UserDefaults.standard.integer(forKey: "clipKeepCount")
+        clipKeepCount = ck > 0 ? ck : 10
         autoClean = (UserDefaults.standard.object(forKey: "autoClean") as? Bool) ?? true
         markBestOfBurst()
     }
 
     func url(for r: PhotoRecord) -> URL { folder.appendingPathComponent(r.fileName) }
+
+    func videoURL(for r: PhotoRecord) -> URL? {
+        r.videoFile.map { folder.appendingPathComponent($0) }
+    }
+
+    /// Arquivo para compartilhar: o vídeo, se for clipe; senão a foto.
+    func shareURL(for r: PhotoRecord) -> URL { videoURL(for: r) ?? url(for: r) }
 
     // MARK: Sessão
 
@@ -52,7 +64,36 @@ final class PhotoStore: ObservableObject {
 
     var keptThisSession: Int {
         guard let s = currentSessionID else { return 0 }
-        return records.filter { $0.sessionID == s }.count
+        return records.filter { $0.sessionID == s && !$0.isVideo }.count
+    }
+
+    var clipsThisSession: Int {
+        guard let s = currentSessionID else { return 0 }
+        return records.filter { $0.sessionID == s && $0.isVideo }.count
+    }
+
+    func addClip(_ c: ClipResult) {
+        let session = currentSessionID
+        ioQueue.async {
+            let id = UUID()
+            var thumbName = "\(id.uuidString).jpg"
+            var pw: Int?, ph: Int?
+            if let d = c.thumbnail {
+                try? d.write(to: self.folder.appendingPathComponent(thumbName))
+                if let img = UIImage(data: d), let cg = img.cgImage { pw = cg.width; ph = cg.height }
+            } else {
+                thumbName = ""
+            }
+            let rec = PhotoRecord(id: id, burstID: id, fileName: thumbName, score: c.score, category: c.category,
+                                  bbox: nil, date: c.eventDate, sharpness: nil, isBestOfBurst: true,
+                                  sessionID: session, favorite: nil, pixelWidth: pw, pixelHeight: ph,
+                                  videoFile: c.videoURL.lastPathComponent, duration: c.duration)
+            DispatchQueue.main.async {
+                self.records.append(rec)
+                self.persist()
+                self.scheduleCurate(delay: 2.0)
+            }
+        }
     }
 
     func add(data: Data, context: PhotoContext) {
@@ -122,7 +163,14 @@ final class PhotoStore: ObservableObject {
         guard autoClean else { return }
         guard let session = currentSessionID ?? records.last?.sessionID else { return }
         var toDelete = Set<UUID>()
-        let sessionRecs = records.filter { $0.sessionID == session }
+        let sessionRecs = records.filter { $0.sessionID == session && !$0.isVideo }
+        let sessionClips = records.filter { $0.sessionID == session && $0.isVideo }
+
+        // 0. Vídeos: os N melhores clipes, variando os tipos de golpe.
+        if sessionClips.count > clipKeepCount {
+            let keep = selectDiverse(sessionClips, count: clipKeepCount)
+            for r in sessionClips where !keep.contains(r.id) && !r.isFavorite { toDelete.insert(r.id) }
+        }
 
         // 1. Rajadas: fica só a mais nítida.
         for (_, g) in Dictionary(grouping: sessionRecs, by: { $0.burstID }) where g.count > 1 {
@@ -184,7 +232,7 @@ final class PhotoStore: ObservableObject {
         }
         discardedThisSession += victims.count
         persist()
-        let files = victims.map { url(for: $0) }
+        let files = victims.map { url(for: $0) } + victims.compactMap { videoURL(for: $0) }
         ioQueue.async { for f in files { try? FileManager.default.removeItem(at: f) } }
     }
 
@@ -214,7 +262,8 @@ final class PhotoStore: ObservableObject {
     }
 
     func deleteAll() {
-        let files = records.filter { !$0.isFavorite }.map { url(for: $0) }
+        let victims = records.filter { !$0.isFavorite }
+        let files = victims.map { url(for: $0) } + victims.compactMap { videoURL(for: $0) }
         records.removeAll { !$0.isFavorite }
         cache.removeAllObjects()
         persist()
@@ -352,6 +401,21 @@ final class PhotoStore: ObservableObject {
                 }
             }
             self.saveToPhotos(data, completion: completion)
+        }
+    }
+
+    func exportVideo(_ r: PhotoRecord, completion: @escaping (Bool) -> Void) {
+        guard let v = videoURL(for: r) else { completion(false); return }
+        PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
+            guard status == .authorized || status == .limited else {
+                DispatchQueue.main.async { completion(false) }
+                return
+            }
+            PHPhotoLibrary.shared().performChanges({
+                _ = PHAssetChangeRequest.creationRequestForAssetFromVideo(atFileURL: v)
+            }, completionHandler: { ok, _ in
+                DispatchQueue.main.async { completion(ok) }
+            })
         }
     }
 

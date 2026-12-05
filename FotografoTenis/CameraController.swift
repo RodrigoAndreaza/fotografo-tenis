@@ -6,7 +6,7 @@ import UIKit
 final class CameraController: NSObject {
     let session = AVCaptureSession()
     private let sessionQueue = DispatchQueue(label: "camera.session")
-    private let videoQueue = DispatchQueue(label: "camera.video", qos: .userInitiated)
+    let videoQueue = DispatchQueue(label: "camera.video", qos: .userInitiated)
     private let photoOutput = AVCapturePhotoOutput()
     private let videoOutput = AVCaptureVideoDataOutput()
     private var device: AVCaptureDevice?
@@ -19,7 +19,8 @@ final class CameraController: NSObject {
 
     private(set) var currentISO: Float = 0
 
-    var onFrame: ((CVPixelBuffer, CMTime) -> Void)?
+    var onFrame: ((CMSampleBuffer) -> Void)?
+    private(set) var frameRate: Int = 30
     var onPhoto: ((Data, PhotoContext) -> Void)?
 
     func configure(completion: @escaping (Bool) -> Void) {
@@ -41,6 +42,19 @@ final class CameraController: NSObject {
         }
         session.addInput(input)
         device = dev
+
+        // Formato 4:3 ~1920×1440, de preferência a 60 qps, que ainda permite foto de 12 MP.
+        if let f = Self.pickFormat(dev) {
+            do {
+                try dev.lockForConfiguration()
+                dev.activeFormat = f
+                let fps: Int32 = f.videoSupportedFrameRateRanges.contains { $0.maxFrameRate >= 59 } ? 60 : 30
+                dev.activeVideoMinFrameDuration = CMTime(value: 1, timescale: fps)
+                dev.activeVideoMaxFrameDuration = CMTime(value: 1, timescale: fps)
+                frameRate = Int(fps)
+                dev.unlockForConfiguration()
+            } catch {}
+        }
 
         if session.canAddOutput(photoOutput) { session.addOutput(photoOutput) }
 
@@ -84,6 +98,25 @@ final class CameraController: NSObject {
             dev.unlockForConfiguration()
         } catch {}
         return true
+    }
+
+    private static func pickFormat(_ dev: AVCaptureDevice) -> AVCaptureDevice.Format? {
+        func px(_ d: CMVideoDimensions) -> Int { Int(d.width) * Int(d.height) }
+        let candidates = dev.formats.filter { f in
+            let d = CMVideoFormatDescriptionGetDimensions(f.formatDescription)
+            let sub = CMFormatDescriptionGetMediaSubType(f.formatDescription)
+            guard sub == kCVPixelFormatType_420YpCbCr8BiPlanarFullRange else { return false }
+            guard Int(d.width) * 3 == Int(d.height) * 4 else { return false }
+            guard d.width >= 1440 && d.width <= 2016 else { return false }
+            guard f.supportedMaxPhotoDimensions.contains(where: { px($0) >= 11_000_000 }) else { return false }
+            return f.videoSupportedFrameRateRanges.contains { $0.maxFrameRate >= 30 }
+        }
+        func rank(_ f: AVCaptureDevice.Format) -> Int {
+            let d = CMVideoFormatDescriptionGetDimensions(f.formatDescription)
+            let sixty = f.videoSupportedFrameRateRanges.contains { $0.maxFrameRate >= 59 }
+            return (sixty ? 10_000 : 0) + Int(d.width)
+        }
+        return candidates.max { rank($0) < rank($1) }
     }
 
     func start() {
@@ -186,8 +219,7 @@ final class CameraController: NSObject {
 extension CameraController: AVCaptureVideoDataOutputSampleBufferDelegate {
     func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer,
                        from connection: AVCaptureConnection) {
-        guard let pb = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
-        onFrame?(pb, CMSampleBufferGetPresentationTimeStamp(sampleBuffer))
+        onFrame?(sampleBuffer)
     }
 }
 

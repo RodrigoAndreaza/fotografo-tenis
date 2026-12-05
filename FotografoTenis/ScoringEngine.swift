@@ -9,6 +9,8 @@ struct EngineDecision {
     var bboxTopLeft: CGRect?
     /// Ponto de foco sugerido, origem em cima à esquerda.
     var focusPoint: CGPoint?
+    /// Início de um golpe (para o clipe de vídeo).
+    var strokeEvent: Bool = false
 }
 
 /// O "fotógrafo": aplica regras de fotografia a cada frame, gera uma nota
@@ -29,6 +31,9 @@ final class ScoringEngine {
     private var lastFire: Double = -100
     private var categoryCounts: [MomentCategory: Int] = [:]
     private var pendingReset = false
+    private var prevSpeedNorm: Double = 0
+    private var prevServe: Double = 0
+    private var lastStroke: Double = -100
 
     /// Chamado ao iniciar uma sessão (aplicado no próximo frame, na fila de vídeo).
     func resetSession() {
@@ -51,6 +56,7 @@ final class ScoringEngine {
             pendingReset = false
             categoryCounts = [:]
             lastFire = -100
+            lastStroke = -100
             scoreHist = []
         }
         lock.unlock()
@@ -235,6 +241,19 @@ final class ScoringEngine {
             categoryCounts[category, default: 0] += 1
         }
 
+        // Evento de golpe para vídeo: punho acelerando além do limiar, ou saque armado.
+        var stroke = false
+        if s.armed && o.time - lastStroke > 2.0 && completeness > 0.3 {
+            let swing = speedNorm > 0.45 && prevSpeedNorm <= 0.45
+            let serveUp = serve > 0.7 && ext > 0.35 && prevServe <= 0.7
+            if swing || serveUp {
+                stroke = true
+                lastStroke = o.time
+            }
+        }
+        prevSpeedNorm = speedNorm
+        prevServe = serve
+
         var br = ScoreBreakdown()
         br.composition = composition
         br.completeness = completeness
@@ -257,7 +276,8 @@ final class ScoringEngine {
         let tl = CGRect(x: x0, y: y0, width: max(0, x1 - x0), height: max(0, y1 - y0))
         let focus = CGPoint(x: center.x, y: 1 - center.y)
 
-        return EngineDecision(fire: fire, burst: burst, breakdown: br, bboxTopLeft: tl, focusPoint: focus)
+        return EngineDecision(fire: fire, burst: burst, breakdown: br, bboxTopLeft: tl, focusPoint: focus,
+                              strokeEvent: stroke)
     }
 
     private func pushScore(_ v: Double) {

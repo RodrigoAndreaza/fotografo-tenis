@@ -106,6 +106,7 @@ struct PhotoPagerView: View {
     @State private var showChrome = true
     @State private var cropRecord: PhotoRecord?
     @State private var message: String?
+    @State private var slowMotion = false
     @Environment(\.dismiss) private var dismiss
 
     private var currentIndex: Int { items.firstIndex(where: { $0.id == selection }) ?? 0 }
@@ -117,8 +118,16 @@ struct PhotoPagerView: View {
 
             TabView(selection: $selection) {
                 ForEach(items) { r in
-                    PhotoPage(store: store, record: r) {
-                        withAnimation(.easeInOut(duration: 0.2)) { showChrome.toggle() }
+                    Group {
+                        if let v = store.videoURL(for: r) {
+                            VideoPage(url: v, slow: slowMotion, isCurrent: r.id == selection) {
+                                withAnimation(.easeInOut(duration: 0.2)) { showChrome.toggle() }
+                            }
+                        } else {
+                            PhotoPage(store: store, record: r) {
+                                withAnimation(.easeInOut(duration: 0.2)) { showChrome.toggle() }
+                            }
+                        }
                     }
                     .tag(r.id)
                     .ignoresSafeArea()
@@ -151,7 +160,7 @@ struct PhotoPagerView: View {
                     Image(systemName: "chevron.left").font(.title3.bold()).frame(width: 44, height: 44)
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(currentIndex + 1) de \(items.count) · \(r.category.label)").font(.subheadline.bold())
+                    Text("\(currentIndex + 1) de \(items.count) · \(r.isVideo ? "Vídeo · " : "")\(r.category.label)").font(.subheadline.bold())
                     Text("Nota \(Int(r.score * 100)) · \(r.date.formatted(date: .omitted, time: .shortened))\(r.resolutionLabel.map { " · " + $0 } ?? "")")
                         .font(.caption).foregroundStyle(.white.opacity(0.7))
                 }
@@ -160,7 +169,7 @@ struct PhotoPagerView: View {
                     Image(systemName: store.isFavorite(r.id) ? "star.fill" : "star")
                         .font(.title3).foregroundStyle(.yellow).frame(width: 44, height: 44)
                 }
-                ShareLink(item: store.url(for: r)) {
+                ShareLink(item: store.shareURL(for: r)) {
                     Image(systemName: "square.and.arrow.up").font(.title3).frame(width: 44, height: 44)
                 }
             }
@@ -175,19 +184,36 @@ struct PhotoPagerView: View {
                     Text(m).font(.caption.bold()).foregroundStyle(.green)
                 }
                 Spacer()
-                Button {
-                    message = "Salvando…"
-                    store.exportToPhotos(r, cropped: false) { ok in
-                        message = ok ? "Original salva na galeria ✓" : "Não foi possível salvar (permita acesso às Fotos)."
+                if r.isVideo {
+                    Button { slowMotion.toggle() } label: {
+                        Label(slowMotion ? "Velocidade normal" : "Câmera lenta",
+                              systemImage: slowMotion ? "hare" : "tortoise")
                     }
-                } label: {
-                    Label("Salvar original", systemImage: "square.and.arrow.down")
+                    .buttonStyle(.bordered)
+                    Button {
+                        message = "Salvando…"
+                        store.exportVideo(r) { ok in
+                            message = ok ? "Vídeo salvo na galeria ✓" : "Não foi possível salvar (permita acesso às Fotos)."
+                        }
+                    } label: {
+                        Label("Salvar vídeo", systemImage: "square.and.arrow.down")
+                    }
+                    .buttonStyle(.borderedProminent)
+                } else {
+                    Button {
+                        message = "Salvando…"
+                        store.exportToPhotos(r, cropped: false) { ok in
+                            message = ok ? "Original salva na galeria ✓" : "Não foi possível salvar (permita acesso às Fotos)."
+                        }
+                    } label: {
+                        Label("Salvar original", systemImage: "square.and.arrow.down")
+                    }
+                    .buttonStyle(.bordered)
+                    Button { cropRecord = r } label: {
+                        Label("Recortar 4:5", systemImage: "crop")
+                    }
+                    .buttonStyle(.borderedProminent)
                 }
-                .buttonStyle(.bordered)
-                Button { cropRecord = r } label: {
-                    Label("Recortar 4:5", systemImage: "crop")
-                }
-                .buttonStyle(.borderedProminent)
             }
             .padding(.horizontal)
             .padding(.bottom, 10)
@@ -213,5 +239,59 @@ struct PhotoPage: View {
             if image == nil { image = await store.thumbnail(for: record, maxPixel: 1400) }
             if let full = await store.thumbnail(for: record, maxPixel: 4100) { image = full }
         }
+    }
+}
+
+// MARK: - Vídeo em loop, sem controles (toque mostra/esconde os botões)
+
+final class PlayerView: UIView {
+    override class var layerClass: AnyClass { AVPlayerLayer.self }
+    var playerLayer: AVPlayerLayer { layer as! AVPlayerLayer }
+}
+
+struct PlayerLayerView: UIViewRepresentable {
+    let player: AVPlayer
+
+    func makeUIView(context: Context) -> PlayerView {
+        let v = PlayerView()
+        v.backgroundColor = .black
+        v.playerLayer.videoGravity = .resizeAspect
+        v.playerLayer.player = player
+        return v
+    }
+
+    func updateUIView(_ uiView: PlayerView, context: Context) {
+        if uiView.playerLayer.player !== player { uiView.playerLayer.player = player }
+    }
+}
+
+struct VideoPage: View {
+    let url: URL
+    let slow: Bool
+    let isCurrent: Bool
+    let onTap: () -> Void
+    @State private var player = AVQueuePlayer()
+    @State private var looper: AVPlayerLooper?
+
+    var body: some View {
+        PlayerLayerView(player: player)
+            .contentShape(Rectangle())
+            .onTapGesture { onTap() }
+            .onAppear {
+                if looper == nil {
+                    player.isMuted = true
+                    looper = AVPlayerLooper(player: player, templateItem: AVPlayerItem(url: url))
+                }
+                update()
+            }
+            .onDisappear { player.pause() }
+            .onChange(of: isCurrent) { _, _ in update() }
+            .onChange(of: slow) { _, _ in update() }
+    }
+
+    private func update() {
+        let rate: Float = slow ? 0.5 : 1.0
+        player.defaultRate = rate
+        if isCurrent { player.rate = rate } else { player.pause() }
     }
 }

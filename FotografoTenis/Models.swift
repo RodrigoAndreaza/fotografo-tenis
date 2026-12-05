@@ -19,6 +19,20 @@ enum MomentCategory: String, Codable, CaseIterable {
 }
 
 /// Parâmetros que o motor lê a cada frame (protegidos por lock no motor).
+enum CaptureMode: String, CaseIterable, Identifiable {
+    case fotos, videos, ambos
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .fotos: return "Fotos"
+        case .videos: return "Vídeos"
+        case .ambos: return "Fotos + vídeos"
+        }
+    }
+    var photos: Bool { self != .videos }
+    var videos: Bool { self != .fotos }
+}
+
 struct EngineSettings {
     var armed: Bool = false
     var baseThreshold: Double = 0.62
@@ -91,6 +105,10 @@ struct PhotoRecord: Codable, Identifiable, Hashable {
     var favorite: Bool?
     var pixelWidth: Int?
     var pixelHeight: Int?
+    var videoFile: String?
+    var duration: Double?
+
+    var isVideo: Bool { videoFile != nil }
 
     var resolutionLabel: String? {
         guard let w = pixelWidth, let h = pixelHeight else { return nil }
