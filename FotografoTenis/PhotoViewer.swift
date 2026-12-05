@@ -152,7 +152,7 @@ struct PhotoPagerView: View {
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(currentIndex + 1) de \(items.count) · \(r.category.label)").font(.subheadline.bold())
-                    Text("Nota \(Int(r.score * 100)) · \(r.date.formatted(date: .omitted, time: .shortened))")
+                    Text("Nota \(Int(r.score * 100)) · \(r.date.formatted(date: .omitted, time: .shortened))\(r.resolutionLabel.map { " · " + $0 } ?? "")")
                         .font(.caption).foregroundStyle(.white.opacity(0.7))
                 }
                 Spacer()

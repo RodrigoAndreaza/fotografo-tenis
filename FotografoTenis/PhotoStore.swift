@@ -59,10 +59,15 @@ final class PhotoStore: ObservableObject {
         let session = currentSessionID
         ioQueue.async {
             var ext = "jpg"
-            if let src = CGImageSourceCreateWithData(data as CFData, nil),
-               let type = CGImageSourceGetType(src) as String?,
-               type.contains("heic") || type.contains("heif") {
-                ext = "heic"
+            var pw: Int?, ph: Int?
+            if let src = CGImageSourceCreateWithData(data as CFData, nil) {
+                if let type = CGImageSourceGetType(src) as String?, type.contains("heic") || type.contains("heif") {
+                    ext = "heic"
+                }
+                if let props = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any] {
+                    pw = props[kCGImagePropertyPixelWidth] as? Int
+                    ph = props[kCGImagePropertyPixelHeight] as? Int
+                }
             }
             let name = "\(context.id.uuidString).\(ext)"
             do { try data.write(to: self.folder.appendingPathComponent(name)) } catch { return }
@@ -70,7 +75,7 @@ final class PhotoStore: ObservableObject {
             let rec = PhotoRecord(id: context.id, burstID: context.burstID, fileName: name,
                                   score: context.score, category: context.category, bbox: context.bbox,
                                   date: context.date, sharpness: sharp, isBestOfBurst: false,
-                                  sessionID: session, favorite: nil)
+                                  sessionID: session, favorite: nil, pixelWidth: pw, pixelHeight: ph)
             DispatchQueue.main.async {
                 self.records.append(rec)
                 self.markBestOfBurst()

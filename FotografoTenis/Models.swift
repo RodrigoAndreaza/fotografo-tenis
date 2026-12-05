@@ -89,6 +89,13 @@ struct PhotoRecord: Codable, Identifiable, Hashable {
     var isBestOfBurst: Bool
     var sessionID: UUID?
     var favorite: Bool?
+    var pixelWidth: Int?
+    var pixelHeight: Int?
+
+    var resolutionLabel: String? {
+        guard let w = pixelWidth, let h = pixelHeight else { return nil }
+        return String(format: "%.1f MP · %d×%d", Double(w * h) / 1_000_000, w, h)
+    }
 
     var isFavorite: Bool { favorite ?? false }
 

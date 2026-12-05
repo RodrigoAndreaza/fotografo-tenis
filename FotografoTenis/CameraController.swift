@@ -67,6 +67,13 @@ final class CameraController: NSObject {
 
         session.commitConfiguration()
 
+        // Resolução da foto: a maior até ~13 MP (12 MP no 14 Pro Max), sem entrar no modo lento de 48 MP.
+        let dims = dev.activeFormat.supportedMaxPhotoDimensions
+        func px(_ d: CMVideoDimensions) -> Int { Int(d.width) * Int(d.height) }
+        if let best = dims.filter({ px($0) <= 13_000_000 }).max(by: { px($0) < px($1) }) ?? dims.first {
+            photoOutput.maxPhotoDimensions = best
+        }
+
         do {
             try dev.lockForConfiguration()
             if dev.isFocusModeSupported(.continuousAutoFocus) { dev.focusMode = .continuousAutoFocus }
@@ -167,6 +174,7 @@ final class CameraController: NSObject {
             }
             settings.photoQualityPrioritization = .balanced
             settings.flashMode = .off
+            settings.maxPhotoDimensions = self.photoOutput.maxPhotoDimensions
             self.lock.lock()
             self.inFlight[settings.uniqueID] = context
             self.lock.unlock()

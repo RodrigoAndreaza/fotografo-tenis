@@ -169,13 +169,18 @@ struct CropScreen: View {
     @State private var box = RectBox()
     @State private var message: String?
     @State private var saving = false
+    @State private var outSize: CGSize = .zero
 
     var body: some View {
         HStack(spacing: 0) {
             ZStack {
                 Color.black
                 if let image = image {
-                    CropEditorView(image: image, initialRect: initial, resetToken: token) { box.rect = $0 }
+                    CropEditorView(image: image, initialRect: initial, resetToken: token) { r in
+                        box.rect = r
+                        // Atualiza o rótulo só quando muda de verdade (evita redesenhar a cada frame).
+                        if abs(r.width - outSize.width) > 15 { outSize = r.size }
+                    }
                 } else {
                     ProgressView().tint(.white)
                 }
@@ -187,6 +192,23 @@ struct CropScreen: View {
                 Text("Arraste para posicionar. Use dois dedos para aproximar ou afastar. O que está dentro da moldura é o que será salvo.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                if outSize.width > 0 {
+                    let w = Int(outSize.width), h = Int(outSize.height)
+                    let mp = Double(w * h) / 1_000_000
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Saída: \(w)×\(h) px (\(String(format: "%.1f", mp)) MP)")
+                            .font(.caption.bold().monospacedDigit())
+                            .foregroundStyle(w >= 1080 ? .green : .orange)
+                        if w < 1080 {
+                            Text("Abaixo de 1080 px de largura (ideal do Instagram). Afaste com a pinça para ganhar resolução.")
+                                .font(.caption2).foregroundStyle(.orange)
+                        }
+                        if let img = image {
+                            Text("Foto original: \(Int(img.size.width))×\(Int(img.size.height))")
+                                .font(.caption2).foregroundStyle(.secondary)
+                        }
+                    }
+                }
                 Button {
                     save()
                 } label: {
@@ -226,6 +248,7 @@ struct CropScreen: View {
             if let img = loaded {
                 initial = store.suggestedCropRect(record, imageSize: img.size)
                 box.rect = initial
+                outSize = initial.size
                 image = img
             } else {
                 message = "Não foi possível abrir a foto."
