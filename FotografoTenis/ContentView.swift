@@ -36,7 +36,7 @@ struct ContentView: View {
         }
         .onAppear { model.start() }
         .sheet(isPresented: $showGallery) { GalleryView(store: model.store) }
-        .sheet(isPresented: $showSettings) { SettingsView().environmentObject(model) }
+        .sheet(isPresented: $showSettings) { SettingsView(store: model.store).environmentObject(model) }
     }
 
     private var controls: some View {
@@ -56,11 +56,16 @@ struct ContentView: View {
                     }
                 }
             }
-            Text(statusText)
-                .font(.caption.bold().monospacedDigit())
-                .multilineTextAlignment(.center)
-                .padding(6)
-                .background(.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 8))
+            VStack(spacing: 2) {
+                Text(statusText)
+                if model.armed && !model.settings.calibrationMode {
+                    SessionCounter(store: model.store)
+                }
+            }
+            .font(.caption.bold().monospacedDigit())
+            .multilineTextAlignment(.center)
+            .padding(6)
+            .background(.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 8))
             Spacer()
             Button { showGallery = true } label: {
                 Image(systemName: "photo.stack").font(.title2).frame(width: 52, height: 52)
@@ -77,8 +82,17 @@ struct ContentView: View {
     }
 }
 
+struct SessionCounter: View {
+    @ObservedObject var store: PhotoStore
+    var body: some View {
+        Text("\(store.keptThisSession) guardadas\n\(store.discardedThisSession) descartadas")
+            .foregroundStyle(.secondary)
+    }
+}
+
 struct SettingsView: View {
     @EnvironmentObject var model: AppModel
+    @ObservedObject var store: PhotoStore
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -106,6 +120,16 @@ struct SettingsView: View {
                     Text("Decisão")
                 } footer: {
                     Text("Exigência maior = menos fotos, só os melhores momentos. Aumente a sensibilidade se golpes não estiverem sendo reconhecidos.")
+                }
+                Section {
+                    Toggle("Curadoria automática", isOn: $store.autoClean)
+                    Stepper("Guardar as \(store.keepCount) melhores por sessão",
+                            value: $store.keepCount, in: 10...100, step: 5)
+                        .disabled(!store.autoClean)
+                } header: {
+                    Text("Seleção das fotos")
+                } footer: {
+                    Text("Durante a sessão o app fica só com a foto mais nítida de cada rajada, apaga as tremidas e mantém as melhores, variando entre golpes, saques e expressões. Fotos marcadas com estrela nunca são apagadas.")
                 }
                 Section {
                     Toggle("Modo calibração (não fotografa)", isOn: $model.settings.calibrationMode)

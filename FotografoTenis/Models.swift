@@ -87,6 +87,10 @@ struct PhotoRecord: Codable, Identifiable, Hashable {
     let date: Date
     var sharpness: Double?
     var isBestOfBurst: Bool
+    var sessionID: UUID?
+    var favorite: Bool?
+
+    var isFavorite: Bool { favorite ?? false }
 
     static func == (a: PhotoRecord, b: PhotoRecord) -> Bool { a.id == b.id }
     func hash(into h: inout Hasher) { h.combine(id) }

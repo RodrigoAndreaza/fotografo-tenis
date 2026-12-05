@@ -20,8 +20,11 @@ final class AppModel: ObservableObject {
         didSet {
             if armed && !oldValue {
                 engine.resetSession()
+                store.beginSession()
                 sessionShots = 0
                 simulatedShots = 0
+            } else if !armed && oldValue {
+                store.endSession()
             }
             UIApplication.shared.isIdleTimerDisabled = armed
             pushSettings()

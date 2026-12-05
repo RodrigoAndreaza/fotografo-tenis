@@ -42,7 +42,7 @@ struct GalleryView: View {
                                 titleVisibility: .visible) {
                 Button("Apagar tudo", role: .destructive) { store.deleteAll() }
             } message: {
-                Text("As fotos já salvas na galeria do iPhone não são afetadas.")
+                Text("Fotos com estrela são mantidas. As já salvas na galeria do iPhone não são afetadas.")
             }
         }
     }
@@ -64,7 +64,7 @@ struct ThumbCell: View {
                     }
                 }
                 .clipped()
-            Text("\(Int(record.score * 100)) · \(record.category.label)")
+            Text("\(record.isFavorite ? "★ " : "")\(Int(record.score * 100)) · \(record.category.label)")
                 .font(.caption2.bold())
                 .padding(4)
                 .background(.black.opacity(0.6))
@@ -77,7 +77,7 @@ struct ThumbCell: View {
 }
 
 struct PhotoDetailView: View {
-    let store: PhotoStore
+    @ObservedObject var store: PhotoStore
     let record: PhotoRecord
     @State private var image: UIImage?
     @State private var showCrop = false
@@ -101,6 +101,13 @@ struct PhotoDetailView: View {
                     Text("Nitidez: \(Int(s))").foregroundStyle(.secondary)
                 }
                 Text(record.date.formatted(date: .omitted, time: .standard)).foregroundStyle(.secondary)
+                Button {
+                    store.toggleFavorite(record.id)
+                } label: {
+                    Label(store.isFavorite(record.id) ? "Favorita (protegida)" : "Marcar como favorita",
+                          systemImage: store.isFavorite(record.id) ? "star.fill" : "star")
+                }
+                .tint(.yellow)
                 Toggle("Ver recorte 4:5", isOn: $showCrop)
                 Button {
                     save(cropped: false)

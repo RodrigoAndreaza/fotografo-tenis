@@ -3,12 +3,23 @@ import Photos
 import ImageIO
 import UniformTypeIdentifiers
 
-/// Guarda as fotos no app, mede nitidez, escolhe a melhor de cada rajada,
-/// gera recorte 4:5 e exporta para a galeria do iPhone.
+/// Guarda as fotos no app, mede nitidez e faz a curadoria automática:
+/// melhor foto de cada rajada, descarte de fotos tremidas e limite de N melhores
+/// por sessão (com variedade de momentos). Fotos com estrela nunca são apagadas.
 final class PhotoStore: ObservableObject {
     @Published private(set) var records: [PhotoRecord] = []
+    @Published private(set) var discardedThisSession = 0
+    @Published var keepCount: Int = 30 {
+        didSet { UserDefaults.standard.set(keepCount, forKey: "keepCount"); scheduleCurate(delay: 0.3) }
+    }
+    @Published var autoClean: Bool = true {
+        didSet { UserDefaults.standard.set(autoClean, forKey: "autoClean"); scheduleCurate(delay: 0.3) }
+    }
+
     private let ioQueue = DispatchQueue(label: "store.io", qos: .utility)
     private let cache = NSCache<NSString, UIImage>()
+    private var curateWork: DispatchWorkItem?
+    private(set) var currentSessionID: UUID?
     let folder: URL
     private var indexURL: URL { folder.appendingPathComponent("index.json") }
 
@@ -20,11 +31,32 @@ final class PhotoStore: ObservableObject {
            let list = try? JSONDecoder().decode([PhotoRecord].self, from: data) {
             records = list
         }
+        let k = UserDefaults.standard.integer(forKey: "keepCount")
+        keepCount = k > 0 ? k : 30
+        autoClean = (UserDefaults.standard.object(forKey: "autoClean") as? Bool) ?? true
+        markBestOfBurst()
     }
 
     func url(for r: PhotoRecord) -> URL { folder.appendingPathComponent(r.fileName) }
 
+    // MARK: Sessão
+
+    func beginSession() {
+        currentSessionID = UUID()
+        discardedThisSession = 0
+    }
+
+    func endSession() {
+        scheduleCurate(delay: 2.0)
+    }
+
+    var keptThisSession: Int {
+        guard let s = currentSessionID else { return 0 }
+        return records.filter { $0.sessionID == s }.count
+    }
+
     func add(data: Data, context: PhotoContext) {
+        let session = currentSessionID
         ioQueue.async {
             var ext = "jpg"
             if let src = CGImageSourceCreateWithData(data as CFData, nil),
@@ -37,22 +69,123 @@ final class PhotoStore: ObservableObject {
             let sharp = Self.sharpness(data: data, region: context.bbox)
             let rec = PhotoRecord(id: context.id, burstID: context.burstID, fileName: name,
                                   score: context.score, category: context.category, bbox: context.bbox,
-                                  date: context.date, sharpness: sharp, isBestOfBurst: false)
+                                  date: context.date, sharpness: sharp, isBestOfBurst: false,
+                                  sessionID: session, favorite: nil)
             DispatchQueue.main.async {
                 self.records.append(rec)
-                self.curate()
+                self.markBestOfBurst()
                 self.persist()
+                self.scheduleCurate(delay: 2.0)
             }
         }
     }
 
-    /// Em cada rajada, fica com a foto mais nítida (na região do jogador).
-    private func curate() {
+    func toggleFavorite(_ id: UUID) {
+        guard let i = records.firstIndex(where: { $0.id == id }) else { return }
+        records[i].favorite = !records[i].isFavorite
+        persist()
+    }
+
+    func isFavorite(_ id: UUID) -> Bool {
+        records.first(where: { $0.id == id })?.isFavorite ?? false
+    }
+
+    // MARK: Curadoria
+
+    /// Marca a foto mais nítida de cada rajada (usada quando a limpeza automática está desligada).
+    private func markBestOfBurst() {
         let groups = Dictionary(grouping: records.indices, by: { records[$0].burstID })
         for (_, idxs) in groups {
             let best = idxs.max { (records[$0].sharpness ?? 0) < (records[$1].sharpness ?? 0) }
             for i in idxs { records[i].isBestOfBurst = (i == best) }
         }
+    }
+
+    /// Agrupa várias chegadas de foto numa só curadoria (não reagenda se já houver uma pendente).
+    private func scheduleCurate(delay: Double) {
+        if curateWork != nil && delay > 1 { return }
+        curateWork?.cancel()
+        let w = DispatchWorkItem { [weak self] in
+            self?.curateWork = nil
+            self?.curate()
+        }
+        curateWork = w
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: w)
+    }
+
+    private func curate() {
+        guard autoClean else { return }
+        guard let session = currentSessionID ?? records.last?.sessionID else { return }
+        var toDelete = Set<UUID>()
+        let sessionRecs = records.filter { $0.sessionID == session }
+
+        // 1. Rajadas: fica só a mais nítida.
+        for (_, g) in Dictionary(grouping: sessionRecs, by: { $0.burstID }) where g.count > 1 {
+            guard let best = g.max(by: { ($0.sharpness ?? 0) < ($1.sharpness ?? 0) }) else { continue }
+            for r in g where r.id != best.id && !r.isFavorite { toDelete.insert(r.id) }
+        }
+
+        // 2. Tremidas: bem menos nítidas que o normal da sessão.
+        var remaining = sessionRecs.filter { !toDelete.contains($0.id) }
+        let sharps = remaining.compactMap { $0.sharpness }.sorted()
+        if sharps.count >= 6 {
+            let median = sharps[sharps.count / 2]
+            for r in remaining where !r.isFavorite {
+                if let s = r.sharpness, s < 0.45 * median { toDelete.insert(r.id) }
+            }
+        }
+
+        // 3. Limite: as N melhores, com variedade de momentos.
+        remaining = remaining.filter { !toDelete.contains($0.id) }
+        if remaining.count > keepCount {
+            let keep = selectDiverse(remaining, count: keepCount)
+            for r in remaining where !keep.contains(r.id) && !r.isFavorite { toDelete.insert(r.id) }
+        }
+
+        if !toDelete.isEmpty { delete(ids: toDelete) }
+        markBestOfBurst()
+    }
+
+    /// Seleção gulosa: maior nota, penalizando tipo repetido e fotos quase iguais (mesmo tipo, < 4 s).
+    private func selectDiverse(_ list: [PhotoRecord], count: Int) -> Set<UUID> {
+        let median = medianSharpness(list)
+        var kept = list.filter { $0.isFavorite }
+        var pool = list.filter { !$0.isFavorite }
+        var catCount: [MomentCategory: Int] = [:]
+        for r in kept { catCount[r.category, default: 0] += 1 }
+        while kept.count < count, !pool.isEmpty {
+            var bestIdx = 0
+            var bestVal = -Double.infinity
+            for (i, r) in pool.enumerated() {
+                var v = finalScore(r, median) - 0.04 * Double(catCount[r.category, default: 0])
+                if kept.contains(where: { $0.category == r.category && abs($0.date.timeIntervalSince(r.date)) < 4 }) {
+                    v -= 0.1
+                }
+                if v > bestVal { bestVal = v; bestIdx = i }
+            }
+            let r = pool.remove(at: bestIdx)
+            kept.append(r)
+            catCount[r.category, default: 0] += 1
+        }
+        return Set(kept.map { $0.id })
+    }
+
+    private func delete(ids: Set<UUID>) {
+        let victims = records.filter { ids.contains($0.id) }
+        records.removeAll { ids.contains($0.id) }
+        for v in victims {
+            cache.removeObject(forKey: "\(v.id.uuidString)-400" as NSString)
+            cache.removeObject(forKey: "\(v.id.uuidString)-2400" as NSString)
+        }
+        discardedThisSession += victims.count
+        persist()
+        let files = victims.map { url(for: $0) }
+        ioQueue.async { for f in files { try? FileManager.default.removeItem(at: f) } }
+    }
+
+    private func medianSharpness(_ list: [PhotoRecord]) -> Double {
+        let sharps = list.compactMap { $0.sharpness }.sorted()
+        return sharps.isEmpty ? 1 : max(sharps[sharps.count / 2], 1e-6)
     }
 
     private func persist() {
@@ -63,11 +196,10 @@ final class PhotoStore: ObservableObject {
         }
     }
 
-    /// Ordena pela nota do fotógrafo ajustada pela nitidez relativa da sessão.
+    /// Ordena pela nota do fotógrafo ajustada pela nitidez relativa.
     func ranked(includeAll: Bool) -> [PhotoRecord] {
-        let sharps = records.compactMap { $0.sharpness }.sorted()
-        let median = sharps.isEmpty ? 1 : max(sharps[sharps.count / 2], 1e-6)
-        let list = includeAll ? records : records.filter { $0.isBestOfBurst }
+        let median = medianSharpness(records)
+        let list = includeAll ? records : records.filter { $0.isBestOfBurst || $0.isFavorite }
         return list.sorted { finalScore($0, median) > finalScore($1, median) }
     }
 
@@ -77,8 +209,8 @@ final class PhotoStore: ObservableObject {
     }
 
     func deleteAll() {
-        let files = records.map { url(for: $0) }
-        records = []
+        let files = records.filter { !$0.isFavorite }.map { url(for: $0) }
+        records.removeAll { !$0.isFavorite }
         cache.removeAllObjects()
         persist()
         ioQueue.async { for f in files { try? FileManager.default.removeItem(at: f) } }
