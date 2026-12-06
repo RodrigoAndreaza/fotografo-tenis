@@ -12,6 +12,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.rodrigoandreaza.smashot
+        DEVELOPMENT_TEAM: 2588P6DX44
         INFOPLIST_FILE: FotografoTenis/Info.plist
         GENERATE_INFOPLIST_FILE: NO
         SWIFT_VERSION: "5.0"
