@@ -5,6 +5,7 @@ struct ContentView: View {
     @EnvironmentObject var model: AppModel
     @State private var showGallery = false
     @State private var showSettings = false
+    @State private var showSplash = true
 
     var body: some View {
         ZStack {
@@ -28,6 +29,14 @@ struct ContentView: View {
                 controls
             }
             .padding()
+
+            if showSplash {
+                SplashView {
+                    withAnimation(.easeInOut(duration: 0.35)) { showSplash = false }
+                }
+                .transition(.opacity)
+                .zIndex(10)
+            }
 
             if model.cameraDenied {
                 Text("Permita o acesso à câmera em Ajustes > Fotógrafo.")
