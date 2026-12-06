@@ -11,7 +11,7 @@ targets:
       - path: FotografoTenis
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.rodrigoandreaza.fotografotenis
+        PRODUCT_BUNDLE_IDENTIFIER: com.rodrigoandreaza.smashot
         INFOPLIST_FILE: FotografoTenis/Info.plist
         GENERATE_INFOPLIST_FILE: NO
         SWIFT_VERSION: "5.0"
