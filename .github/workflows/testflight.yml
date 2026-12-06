@@ -42,6 +42,27 @@ jobs:
           printf '%s\n' "$ASC_PRIVATE_KEY" > "$RUNNER_TEMP/keys/AuthKey_$KEY_ID.p8"
           echo "KEY_PATH=$RUNNER_TEMP/keys/AuthKey_$KEY_ID.p8" >> "$GITHUB_ENV"
 
+      - name: Testar chave da API
+        run: |
+          python3 -m pip install --quiet --break-system-packages "pyjwt[crypto]" requests 2>/dev/null || python3 -m pip install --quiet "pyjwt[crypto]" requests
+          python3 - <<'PY'
+          import os, time, jwt, requests
+          key = open(os.environ["KEY_PATH"]).read()
+          print("Formato do .p8:", "ok" if key.strip().startswith("-----BEGIN PRIVATE KEY-----") and key.strip().endswith("-----END PRIVATE KEY-----") else "INVÁLIDO (confira BEGIN/END)")
+          print("Tamanho do Key ID:", len(os.environ["KEY_ID"].strip()), "(esperado 10)")
+          print("Tamanho do Issuer ID:", len(os.environ["ISSUER_ID"].strip()), "(esperado 36)")
+          token = jwt.encode({"iss": os.environ["ISSUER_ID"].strip(), "iat": int(time.time()), "exp": int(time.time()) + 600, "aud": "appstoreconnect-v1"},
+                             key, algorithm="ES256", headers={"kid": os.environ["KEY_ID"].strip(), "typ": "JWT"})
+          r = requests.get("https://api.appstoreconnect.apple.com/v1/apps", headers={"Authorization": f"Bearer {token}"}, params={"fields[apps]": "bundleId,name"})
+          print("Resposta da API:", r.status_code)
+          if r.ok:
+              for a in r.json()["data"]:
+                  print(" -", a["attributes"]["name"], a["attributes"]["bundleId"])
+          else:
+              print(r.text[:500])
+              raise SystemExit(1)
+          PY
+
       - name: Arquivar
         run: |
           set -o pipefail
