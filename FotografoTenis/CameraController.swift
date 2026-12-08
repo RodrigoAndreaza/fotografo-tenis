@@ -12,6 +12,9 @@ final class CameraController: NSObject {
     private var device: AVCaptureDevice?
     private var exposureTimer: DispatchSourceTimer?
     private var shutterSeconds: Double = 1.0 / 1000.0
+    /// Rotação aplicada aos quadros e às fotos: 0 = paisagem (botão lateral à direita),
+    /// 90 = retrato, 180 = paisagem invertida. Lida na fila da sessão.
+    private var rotationAngle: CGFloat = 0
     private var useHEVC = false
 
     private var inFlight: [Int64: PhotoContext] = [:]
@@ -65,12 +68,7 @@ final class CameraController: NSObject {
         videoOutput.setSampleBufferDelegate(self, queue: videoQueue)
         if session.canAddOutput(videoOutput) { session.addOutput(videoOutput) }
 
-        // App travado em paisagem (botão lateral à direita): rotação 0 = imagem em pé.
-        for output in [videoOutput as AVCaptureOutput, photoOutput as AVCaptureOutput] {
-            if let c = output.connection(with: .video), c.isVideoRotationAngleSupported(0) {
-                c.videoRotationAngle = 0
-            }
-        }
+        applyRotation()
 
         // Disparo responsivo: ZSL -> responsive capture -> fast capture (nessa ordem).
         photoOutput.maxPhotoQualityPrioritization = .balanced
@@ -134,6 +132,23 @@ final class CameraController: NSObject {
         }
     }
 
+    /// Gira quadros de análise, vídeo e fotos para a orientação da interface.
+    func setRotation(_ angle: CGFloat) {
+        sessionQueue.async {
+            guard angle != self.rotationAngle else { return }
+            self.rotationAngle = angle
+            self.applyRotation()
+        }
+    }
+
+    private func applyRotation() {
+        for output in [videoOutput as AVCaptureOutput, photoOutput as AVCaptureOutput] {
+            if let c = output.connection(with: .video), c.isVideoRotationAngleSupported(rotationAngle) {
+                c.videoRotationAngle = rotationAngle
+            }
+        }
+    }
+
     func setShutter(_ seconds: Double) {
         sessionQueue.async { self.shutterSeconds = seconds }
     }
@@ -188,7 +203,15 @@ final class CameraController: NSObject {
             guard let d = self.device, d.isFocusPointOfInterestSupported else { return }
             do {
                 try d.lockForConfiguration()
-                d.focusPointOfInterest = CGPoint(x: min(max(p.x, 0), 1), y: min(max(p.y, 0), 1))
+                // O ponto vem nas coordenadas da imagem já girada; o sensor usa a paisagem original.
+                let q: CGPoint
+                switch Int(self.rotationAngle) {
+                case 90: q = CGPoint(x: p.y, y: 1 - p.x)
+                case 180: q = CGPoint(x: 1 - p.x, y: 1 - p.y)
+                case 270: q = CGPoint(x: 1 - p.y, y: p.x)
+                default: q = p
+                }
+                d.focusPointOfInterest = CGPoint(x: min(max(q.x, 0), 1), y: min(max(q.y, 0), 1))
                 if d.isFocusModeSupported(.continuousAutoFocus) { d.focusMode = .continuousAutoFocus }
                 d.unlockForConfiguration()
             } catch {}

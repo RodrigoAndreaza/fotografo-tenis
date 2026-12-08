@@ -3,6 +3,7 @@ import SwiftUI
 /// Abertura animada: continua exatamente de onde a tela de lançamento estática para
 /// (mesmo fundo, mesmo logo, mesmo tamanho) e "dispara" como um obturador.
 struct SplashView: View {
+    var portrait: Bool = false
     var onFinished: () -> Void
 
     @State private var logoScale: CGFloat = 1.0
@@ -19,7 +20,8 @@ struct SplashView: View {
                            center: .center, startRadius: 10, endRadius: 360)
                 .ignoresSafeArea()
 
-            HStack(spacing: 28) {
+            let layout = portrait ? AnyLayout(VStackLayout(spacing: 22)) : AnyLayout(HStackLayout(spacing: 28))
+            layout {
                 Image("LaunchLogo")
                     .resizable()
                     .frame(width: 200, height: 200)
@@ -27,7 +29,7 @@ struct SplashView: View {
                     .scaleEffect(logoScale)
                     .offset(x: logoOffset)
 
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: portrait ? .center : .leading, spacing: 6) {
                     Text("Smashot")
                         .font(.system(size: 54, weight: .heavy, design: .rounded))
                         .foregroundStyle(.white)
@@ -37,7 +39,7 @@ struct SplashView: View {
                 }
                 .opacity(textOpacity)
                 .offset(y: textOffset)
-                .frame(width: textOpacity > 0 ? nil : 0, alignment: .leading)
+                .frame(width: portrait || textOpacity > 0 ? nil : 0, alignment: .leading)
             }
 
             Color.white.opacity(flash).ignoresSafeArea().allowsHitTesting(false)
