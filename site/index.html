@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Smashot — Seu fotógrafo na quadra</title>
-<meta name="description" content="Apoie o iPhone, comece a sessão e vá jogar. O Smashot reconhece seus golpes e faz fotos e vídeos no momento certo, sem ninguém segurando o celular.">
+<title>Smashot — Seu fotógrafo esportivo automático</title>
+<meta name="description" content="Apoie o iPhone, comece a sessão e vá jogar. O Smashot reconhece seus movimentos no esporte e faz fotos e vídeos no momento certo, sem ninguém segurando o celular.">
 <meta property="og:title" content="Smashot — Seu fotógrafo na quadra">
 <meta property="og:description" content="Apoie o iPhone e jogue. O Smashot fotografa e filma seus melhores golpes sozinho.">
 <meta property="og:image" content="og.png">
@@ -70,6 +70,12 @@
   .feat h3{font-size:18px;margin-bottom:6px}
   .feat p{color:var(--muted);margin:0;font-size:15px}
   .alt{background:#081628}
+  .sports{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .sport{padding:22px 18px;border-radius:18px;background:var(--card);border:1px solid var(--line);border-top:3px solid var(--lime)}
+  .sport b{display:block;font:700 19px Poppins;margin-bottom:6px}
+  .sport span{color:var(--muted);font-size:14px}
+  @media (max-width:860px){.sports{grid-template-columns:1fr 1fr}}
+
   .privacy{display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:36px}
   .privacy .lock{width:72px;height:72px;border-radius:20px;background:rgba(217,245,61,.12);display:grid;place-items:center}
   .privacy .lock svg{width:36px;height:36px;stroke:var(--lime);fill:none;stroke-width:1.8}
@@ -107,14 +113,14 @@
 
 <header class="hero"><div class="wrap">
   <div>
-    <span class="eyebrow">Para quem joga tênis</span>
+    <span class="eyebrow">Para quem pratica esporte</span>
     <h1>Você joga.<br><em>O Smashot fotografa.</em></h1>
-    <p class="lead">Apoie o iPhone, comece a sessão e vá para a quadra. O app reconhece o seu golpe e faz fotos e vídeos no momento certo, sem ninguém segurando o celular.</p>
+    <p class="lead">Apoie o iPhone, comece a sessão e vá jogar. O app reconhece o seu movimento e faz fotos e vídeos no momento certo, sem ninguém segurando o celular.</p>
     <div class="ctas">
       <a class="btn btn-primary" href="#beta">Quero testar antes</a>
       <span class="btn btn-ghost"><svg width="18" height="22" viewBox="0 0 17 21" fill="#fff" aria-hidden="true"><path d="M14.1 11.2c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.8-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9C3.5 5.4 1.8 6.4.9 8c-1.8 3.2-.5 7.9 1.3 10.5.9 1.3 1.9 2.7 3.2 2.6 1.3-.1 1.8-.8 3.3-.8s2 .8 3.4.8c1.4 0 2.3-1.3 3.1-2.6 1-1.5 1.4-2.9 1.4-3-.1 0-2.6-1-2.5-4.3zM11.6 3.4c.7-.9 1.2-2 1.1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.1.1 2.3-.6 3-1.5z"/></svg><span><small>Em breve na</small>App Store</span></span>
     </div>
-    <p class="note">Para iPhone. Processamento no próprio aparelho.</p>
+    <p class="note">Tênis, beach tennis, padel, pickleball, ping-pong, vôlei e muito mais<br>Para iPhone. Processamento no próprio aparelho.</p>
   </div>
 
   <div class="phone" aria-hidden="true">
@@ -179,20 +185,37 @@
     <p>Sem tripé com timer, sem pedir para o amigo, sem gravar o treino inteiro para tirar print depois.</p>
   </div>
   <div class="steps">
-    <div class="step"><span class="num">1</span><h3>Apoie o iPhone</h3><p>No suporte, no alambrado ou no banco, de onde dê para ver você jogando. Na vertical ou na horizontal.</p></div>
-    <div class="step"><span class="num">2</span><h3>Jogue</h3><p>Toque no botão e vá para a quadra. O Smashot acompanha seus movimentos e escolhe os melhores momentos.</p></div>
+    <div class="step"><span class="num">1</span><h3>Apoie o iPhone</h3><p>No suporte, no alambrado, no banco ou ao lado da mesa, de onde dê para ver você jogando. Na vertical ou na horizontal.</p></div>
+    <div class="step"><span class="num">2</span><h3>Jogue</h3><p>Toque no botão e vá jogar. O Smashot acompanha seus movimentos e escolhe os melhores momentos.</p></div>
     <div class="step"><span class="num">3</span><h3>Poste</h3><p>No fim, as melhores fotos e vídeos estão separados, prontos para o recorte do Instagram.</p></div>
   </div>
 </div></section>
 
-<section class="alt"><div class="wrap">
+<section class="alt" id="esportes"><div class="wrap">
+  <div class="sec-head">
+    <h2>Seu esporte, seu fotógrafo</h2>
+    <p>Onde tiver movimento, tem foto. O Smashot acompanha o corpo e a aceleração do braço e clica no auge do lance. Nasceu nos esportes de raquete e vai além deles.</p>
+  </div>
+  <div class="sports">
+    <div class="sport"><b>Tênis</b><span>Saque, forehand, backhand e voleio</span></div>
+    <div class="sport"><b>Beach tennis</b><span>Smash, saque e defesa na areia</span></div>
+    <div class="sport"><b>Padel</b><span>Bandeja, víbora e jogo de rede</span></div>
+    <div class="sport"><b>Pickleball</b><span>Saque, dink e ataque na cozinha</span></div>
+    <div class="sport"><b>Ping-pong</b><span>Top spin e ataque na mesa</span></div>
+    <div class="sport"><b>Badminton e squash</b><span>Smash, drop e jogo de parede</span></div>
+    <div class="sport"><b>Vôlei e vôlei de praia</b><span>Ataque, saque e bloqueio</span></div>
+    <div class="sport"><b>Treino funcional e crossfit</b><span>Saltos, arremessos e explosão</span></div>
+  </div>
+</div></section>
+
+<section><div class="wrap">
   <div class="sec-head">
     <h2>Um olho de fotógrafo dentro do seu iPhone</h2>
     <p>O Smashot usa regras de fotografia de verdade para decidir quando clicar.</p>
   </div>
   <div class="features">
-    <div class="feat"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/></svg><h3>Foto no instante do golpe</h3><p>Ele percebe a aceleração do braço e dispara uma rajada antes do impacto, em 12 MP e com obturador rápido.</p></div>
-    <div class="feat"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg><h3>Vídeo da jogada inteira</h3><p>Clipes de 3 a 6 segundos com a corrida até a bola e a finalização. Dá para ver em câmera lenta.</p></div>
+    <div class="feat"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/></svg><h3>Foto no instante do golpe</h3><p>Ele percebe a aceleração do movimento e dispara uma rajada antes do impacto, em 12 MP e com obturador rápido.</p></div>
+    <div class="feat"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg><h3>Vídeo da jogada inteira</h3><p>Clipes de 3 a 6 segundos com a preparação, o lance e a finalização. Dá para ver em câmera lenta.</p></div>
     <div class="feat"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h6"/><path d="M17 15l2 2 3-4"/></svg><h3>Só as melhores ficam</h3><p>Fotos tremidas e repetidas são descartadas durante a sessão. Você escolhe entre as boas.</p></div>
     <div class="feat"><svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M9 3v3M15 18v3"/></svg><h3>Recorte pronto para postar</h3><p>Moldura 4:5 que você ajusta com o dedo e salva na resolução total.</p></div>
     <div class="feat"><svg viewBox="0 0 24 24"><path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/><circle cx="12" cy="12" r="9"/></svg><h3>Composição de profissional</h3><p>Terços, espaço na direção do golpe, corpo inteiro no quadro e rosto bem iluminado entram na nota de cada foto.</p></div>
