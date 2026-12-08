@@ -18,11 +18,22 @@ final class AppModel: ObservableObject {
     @Published var sessionShots = 0
     @Published var sessionClips = 0
     @Published var simulatedShots = 0
-    @Published var showOverlay = true
+    /// Painel com as notas (Total, Qualidade, Momento…).
+    @Published var showHUD = UserDefaults.standard.object(forKey: "showHUD") as? Bool ?? false {
+        didSet { UserDefaults.standard.set(showHUD, forKey: "showHUD") }
+    }
+    /// Esqueleto do jogador, caixa e linhas dos terços sobre a imagem.
+    @Published var showSkeleton = UserDefaults.standard.object(forKey: "showSkeleton") as? Bool ?? false {
+        didSet { UserDefaults.standard.set(showSkeleton, forKey: "showSkeleton") }
+    }
+    /// Rotação atual da captura (0 paisagem, 90 retrato, 180 paisagem invertida).
+    @Published var captureAngle: CGFloat = 0
 
     @Published var armed = false {
         didSet {
             if armed && !oldValue {
+                // Trava a orientação da tela enquanto a sessão estiver ativa.
+                AppDelegate.lock(to: Self.mask(for: captureAngle))
                 engine.resetSession()
                 store.beginSession()
                 sessionShots = 0
@@ -30,6 +41,8 @@ final class AppModel: ObservableObject {
                 simulatedShots = 0
             } else if !armed && oldValue {
                 store.endSession()
+                AppDelegate.lock(to: .allButUpsideDown)
+                updateOrientation()
             }
             UIApplication.shared.isIdleTimerDisabled = armed
             pushSettings()
@@ -78,6 +91,35 @@ final class AppModel: ObservableObject {
         }
     }
 
+    // MARK: Orientação
+
+    /// Lê a orientação da interface e gira a câmera para ela (fora de uma sessão).
+    func updateOrientation() {
+        guard !armed else { return }
+        let angle = Self.angle(for: AppDelegate.currentInterfaceOrientation)
+        guard angle != captureAngle else { return }
+        captureAngle = angle
+        camera.setRotation(angle)
+        stats = LiveStats()
+    }
+
+    static func angle(for o: UIInterfaceOrientation) -> CGFloat {
+        switch o {
+        case .portrait: return 90
+        case .landscapeLeft: return 180
+        case .portraitUpsideDown: return 270
+        default: return 0   // .landscapeRight
+        }
+    }
+
+    static func mask(for angle: CGFloat) -> UIInterfaceOrientationMask {
+        switch Int(angle) {
+        case 90: return .portrait
+        case 180: return .landscapeLeft
+        default: return .landscapeRight
+        }
+    }
+
     func start() {
         switch AVCaptureDevice.authorizationStatus(for: .video) {
         case .authorized:
@@ -95,6 +137,9 @@ final class AppModel: ObservableObject {
 
     private func setup() {
         guard !cameraReady else { return }
+        let angle = Self.angle(for: AppDelegate.currentInterfaceOrientation)
+        captureAngle = angle
+        camera.setRotation(angle)
         camera.configure { ok in
             self.cameraReady = ok
             if ok {

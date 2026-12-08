@@ -4,17 +4,19 @@ import AVFoundation
 final class PreviewView: UIView {
     override class var layerClass: AnyClass { AVCaptureVideoPreviewLayer.self }
     var previewLayer: AVCaptureVideoPreviewLayer { layer as! AVCaptureVideoPreviewLayer }
+    var rotationAngle: CGFloat = 0 { didSet { setNeedsLayout() } }
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        if let c = previewLayer.connection, c.isVideoRotationAngleSupported(0) {
-            c.videoRotationAngle = 0
+        if let c = previewLayer.connection, c.isVideoRotationAngleSupported(rotationAngle) {
+            c.videoRotationAngle = rotationAngle
         }
     }
 }
 
 struct CameraPreview: UIViewRepresentable {
     let session: AVCaptureSession
+    var rotationAngle: CGFloat = 0
 
     func makeUIView(context: Context) -> PreviewView {
         let v = PreviewView()
@@ -25,7 +27,7 @@ struct CameraPreview: UIViewRepresentable {
     }
 
     func updateUIView(_ uiView: PreviewView, context: Context) {
-        uiView.setNeedsLayout()
+        uiView.rotationAngle = rotationAngle
     }
 }
 

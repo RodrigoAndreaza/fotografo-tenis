@@ -8,41 +8,44 @@ struct ContentView: View {
     @State private var showSplash = true
 
     var body: some View {
-        ZStack {
-            Color.black.ignoresSafeArea()
+        GeometryReader { geo in
+            let portrait = geo.size.height > geo.size.width
+            ZStack {
+                Color.black.ignoresSafeArea()
 
-            if model.cameraReady {
-                CameraPreview(session: model.camera.session).ignoresSafeArea()
-            }
-            if model.showOverlay {
-                OverlayView(stats: model.stats).ignoresSafeArea().allowsHitTesting(false)
-            }
-            if model.flash {
-                Color.white.opacity(0.35).ignoresSafeArea().allowsHitTesting(false)
-            }
-
-            HStack(alignment: .top) {
-                if model.showOverlay {
-                    ScoreHUD(stats: model.stats, shutter: model.settings.shutter)
+                if model.cameraReady {
+                    CameraPreview(session: model.camera.session, rotationAngle: model.captureAngle)
+                        .ignoresSafeArea()
                 }
-                Spacer()
-                controls
-            }
-            .padding()
-
-            if showSplash {
-                SplashView {
-                    withAnimation(.easeInOut(duration: 0.35)) { showSplash = false }
+                if model.showSkeleton {
+                    OverlayView(stats: model.stats).ignoresSafeArea().allowsHitTesting(false)
                 }
-                .transition(.opacity)
-                .zIndex(10)
-            }
+                if model.flash {
+                    Color.white.opacity(0.35).ignoresSafeArea().allowsHitTesting(false)
+                }
 
-            if model.cameraDenied {
-                Text("Permita o acesso à câmera em Ajustes > Fotógrafo.")
-                    .padding()
-                    .background(.black.opacity(0.8), in: RoundedRectangle(cornerRadius: 12))
+                if portrait {
+                    portraitLayout
+                } else {
+                    landscapeLayout
+                }
+
+                if showSplash {
+                    SplashView(portrait: portrait) {
+                        withAnimation(.easeInOut(duration: 0.35)) { showSplash = false }
+                    }
+                    .transition(.opacity)
+                    .zIndex(10)
+                }
+
+                if model.cameraDenied {
+                    Text("Permita o acesso à câmera em Ajustes > Smashot.")
+                        .padding()
+                        .background(.black.opacity(0.8), in: RoundedRectangle(cornerRadius: 12))
+                }
             }
+            .onChange(of: portrait) { _, _ in model.updateOrientation() }
+            .onChange(of: geo.size) { _, _ in model.updateOrientation() }
         }
         .onAppear { model.start() }
         // Se a análise parar de atualizar, limpa o esqueleto em vez de deixá-lo congelado.
@@ -56,41 +59,93 @@ struct ContentView: View {
         .sheet(isPresented: $showSettings) { SettingsView(store: model.store).environmentObject(model) }
     }
 
-    private var controls: some View {
-        VStack(spacing: 14) {
-            Button { showSettings = true } label: {
-                Image(systemName: "slider.horizontal.3").font(.title2).frame(width: 52, height: 52)
-                    .background(.black.opacity(0.55), in: Circle())
+    // MARK: Layouts
+
+    private var landscapeLayout: some View {
+        HStack(alignment: .top) {
+            if model.showHUD {
+                ScoreHUD(stats: model.stats, shutter: model.settings.shutter)
             }
             Spacer()
-            ModeSelector(mode: $model.captureMode)
-            Button { model.armed.toggle() } label: {
-                ZStack {
-                    Circle().stroke(Color.white, lineWidth: 4).frame(width: 78, height: 78)
-                    if model.armed {
-                        RoundedRectangle(cornerRadius: 6).fill(Color.red).frame(width: 32, height: 32)
-                    } else {
-                        Circle().fill(Color.red).frame(width: 64, height: 64)
-                    }
-                }
+            VStack(spacing: 14) {
+                settingsButton
+                Spacer()
+                ModeSelector(mode: $model.captureMode, axis: .vertical)
+                recordButton
+                statusBox
+                Spacer()
+                galleryButton
             }
-            VStack(spacing: 2) {
-                Text(statusText)
-                if model.armed && !model.settings.calibrationMode {
-                    SessionCounter(store: model.store)
+            .foregroundStyle(.white)
+        }
+        .padding()
+    }
+
+    private var portraitLayout: some View {
+        VStack(spacing: 12) {
+            HStack(alignment: .top) {
+                if model.showHUD {
+                    ScoreHUD(stats: model.stats, shutter: model.settings.shutter)
                 }
+                Spacer()
+                settingsButton
             }
-            .font(.caption.bold().monospacedDigit())
-            .multilineTextAlignment(.center)
-            .padding(6)
-            .background(.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 8))
             Spacer()
-            Button { showGallery = true } label: {
-                Image(systemName: "photo.stack").font(.title2).frame(width: 52, height: 52)
-                    .background(.black.opacity(0.55), in: Circle())
+            statusBox
+            ModeSelector(mode: $model.captureMode, axis: .horizontal)
+            HStack {
+                galleryButton
+                Spacer()
+                recordButton
+                Spacer()
+                Color.clear.frame(width: 52, height: 52)
             }
+            .padding(.horizontal, 24)
         }
         .foregroundStyle(.white)
+        .padding()
+    }
+
+    // MARK: Controles
+
+    private var settingsButton: some View {
+        Button { showSettings = true } label: {
+            Image(systemName: "slider.horizontal.3").font(.title2).frame(width: 52, height: 52)
+                .background(.black.opacity(0.55), in: Circle())
+        }
+    }
+
+    private var galleryButton: some View {
+        Button { showGallery = true } label: {
+            Image(systemName: "photo.stack").font(.title2).frame(width: 52, height: 52)
+                .background(.black.opacity(0.55), in: Circle())
+        }
+    }
+
+    private var recordButton: some View {
+        Button { model.armed.toggle() } label: {
+            ZStack {
+                Circle().stroke(Color.white, lineWidth: 4).frame(width: 78, height: 78)
+                if model.armed {
+                    RoundedRectangle(cornerRadius: 6).fill(Color.red).frame(width: 32, height: 32)
+                } else {
+                    Circle().fill(Color.red).frame(width: 64, height: 64)
+                }
+            }
+        }
+    }
+
+    private var statusBox: some View {
+        VStack(spacing: 2) {
+            Text(statusText)
+            if model.armed && !model.settings.calibrationMode {
+                SessionCounter(store: model.store)
+            }
+        }
+        .font(.caption.bold().monospacedDigit())
+        .multilineTextAlignment(.center)
+        .padding(6)
+        .background(.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 8))
     }
 
     private var statusText: String {
@@ -107,9 +162,11 @@ struct ContentView: View {
 /// Seletor rápido na tela principal: Foto, Vídeo ou os dois.
 struct ModeSelector: View {
     @Binding var mode: CaptureMode
+    var axis: Axis = .vertical
 
     var body: some View {
-        VStack(spacing: 0) {
+        let layout = axis == .vertical ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
+        layout {
             item(.fotos, icon: "camera.fill", label: "Foto")
             item(.videos, icon: "video.fill", label: "Vídeo")
             item(.ambos, icon: "square.stack.fill", label: "Ambos")
@@ -200,8 +257,15 @@ struct SettingsView: View {
                     Text("Durante a sessão o app fica só com a foto mais nítida de cada rajada, apaga as tremidas e mantém as melhores, variando entre golpes, saques e expressões. Fotos marcadas com estrela nunca são apagadas.")
                 }
                 Section {
+                    Toggle("Painel de indicadores", isOn: $model.showHUD)
+                    Toggle("Esqueleto e linhas dos terços", isOn: $model.showSkeleton)
+                } header: {
+                    Text("Tela")
+                } footer: {
+                    Text("O painel mostra as notas que o fotógrafo calcula (Total, Qualidade, Momento…). Ligue os dois para calibrar; desligue para usar a câmera limpa.")
+                }
+                Section {
                     Toggle("Modo calibração (não fotografa)", isOn: $model.settings.calibrationMode)
-                    Toggle("Mostrar painel e esqueleto", isOn: $model.showOverlay)
                 } footer: {
                     Text("Na calibração o app só pisca a tela onde teria disparado. Use para ajustar a exigência antes de gastar memória.")
                 }
