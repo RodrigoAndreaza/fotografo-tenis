@@ -38,6 +38,17 @@ def call(method, path, **kw):
     return r
 
 
+def pages(path, params=None):
+    out, url, params = [], path, dict(params or {}, limit=200)
+    while url:
+        r = call("GET", url, params=params)
+        r.raise_for_status()
+        out += r.json()["data"]
+        nxt = r.json().get("links", {}).get("next")
+        url, params = (nxt.replace(API, ""), None) if nxt else (None, None)
+    return out
+
+
 def app_id():
     r = call("GET", "/v1/apps", params={"filter[bundleId]": BUNDLE})
     r.raise_for_status()
@@ -75,25 +86,21 @@ def probe():
             a = v["attributes"]
             print("Versão na loja:", a.get("versionString"), a.get("appStoreState") or a.get("appVersionState"))
     for terr, price in PRICES.items():
-        r = call("GET", f"/v1/apps/{aid}/appPricePoints", params={"filter[territory]": terr, "limit": 8000})
-        if r.ok:
-            vals = [p["attributes"]["customerPrice"] for p in r.json()["data"]]
+        if True:
+            vals = [p["attributes"]["customerPrice"] for p in pages(f"/v1/apps/{aid}/appPricePoints", {"filter[territory]": terr})]
             near = sorted(vals, key=lambda x: abs(float(x) - float(price)))[:4]
             print(f"Faixas de preço {terr} perto de {price}:", near, "| exata:", price in vals or f"{float(price):.2f}" in vals)
 
 
 def find_price_point(iap, terr, price):
-    url = f"/v2/inAppPurchases/{iap}/pricePoints"
-    params = {"filter[territory]": terr, "limit": 8000, "include": "territory"}
-    r = call("GET", url, params=params)
-    r.raise_for_status()
-    for p in r.json()["data"]:
+    for p in pages(f"/v2/inAppPurchases/{iap}/pricePoints", {"filter[territory]": terr}):
         if float(p["attributes"]["customerPrice"]) == float(price):
             return p["id"]
     raise SystemExit(f"Sem faixa {price} em {terr}")
 
 
 def create():
+    probe()
     aid = app_id()
     iaps = existing(aid)
     match = [i for i in iaps if i["attributes"].get("productId") == PRODUCT_ID]
@@ -133,14 +140,7 @@ def create():
                                "manualPrices": {"data": manual}}}, "included": included})
     print("Preços (EUA base, BR e ES fixos, demais pela Apple):", "ok" if r.ok else "falhou")
 
-    terrs = []
-    url = "/v1/territories?limit=200"
-    while url:
-        r = call("GET", url)
-        r.raise_for_status()
-        terrs += [t["id"] for t in r.json()["data"]]
-        nxt = r.json().get("links", {}).get("next")
-        url = nxt.replace(API, "") if nxt else None
+    terrs = [t["id"] for t in pages("/v1/territories")]
     r = call("POST", "/v1/inAppPurchaseAvailabilities", json={"data": {"type": "inAppPurchaseAvailabilities",
              "attributes": {"availableInNewTerritories": True},
              "relationships": {"inAppPurchase": {"data": {"type": "inAppPurchases", "id": iap}},
