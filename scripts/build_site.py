@@ -7,12 +7,13 @@ quando a branch main recebe o commit.
 """
 import html
 import json
+import os
 import pathlib
 
 BASE = "https://smashot.pages.dev"
 CONTACT = "rodrigo.andreaza@gmail.com"
 ROOT = pathlib.Path(__file__).resolve().parent.parent / "site"
-# Fotos reais tiradas pelo Smashot, com o mapeamento do corpo desenhado por scripts/build_shots.py.
+# Fotos reais tiradas pelo Smashot (limpas). O mapeamento do corpo vem de scripts/shots-overlay.json e aparece por cima nos 2 primeiros segundos de cada foto.
 # (arquivo, tipo do golpe). A primeira é a que carrega primeiro e vai para a imagem de compartilhamento.
 SHOTS = [("shot-9203.jpg", "bh"), ("shot-9182.jpg", "fh"), ("shot-9188.jpg", "sv"), ("shot-9176.jpg", "fh"),
          ("shot-9199.jpg", "bh"), ("shot-9178.jpg", "fh"), ("shot-9185.jpg", "sv")]
@@ -35,9 +36,10 @@ LANGS = {
     trust=["Funciona sem internet", "Sem conta", "Sem anúncios", "Fotos só no seu iPhone"],
     hud_live="AO VIVO", hud_hit={"fh": "Golpe detectado · forehand", "bh": "Golpe detectado · backhand", "sv": "Golpe detectado · saque"},
     hud_count=("{n} foto", "{n} fotos"), hud_real="Foto real do app",
-    frame_alt={"fh": "Foto real do Smashot no instante do disparo: forehand no fundo da quadra, com o mapeamento do corpo por cima.",
-               "bh": "Foto real do Smashot no instante do disparo: backhand no fundo da quadra, com o mapeamento do corpo por cima.",
-               "sv": "Foto real do Smashot no instante do disparo: saque, com o mapeamento do corpo por cima."},
+    hud_map="Mapeando o corpo",
+    frame_alt={"fh": "Foto real tirada pelo Smashot: forehand no fundo da quadra.",
+               "bh": "Foto real tirada pelo Smashot: backhand no fundo da quadra.",
+               "sv": "Foto real tirada pelo Smashot: saque."},
     car_label="Fotos reais tiradas pelo Smashot", car_dot="Ver foto {n}",
     steps_h="Três passos. Nenhum fotógrafo.",
     steps_p="Sem tripé com timer, sem pedir para o amigo, sem gravar o treino inteiro para tirar print depois.",
@@ -108,9 +110,10 @@ LANGS = {
     trust=["Funciona sin conexión", "Sin cuenta", "Sin anuncios", "Las fotos, solo en tu iPhone"],
     hud_live="EN VIVO", hud_hit={"fh": "Golpe detectado · drive", "bh": "Golpe detectado · revés", "sv": "Golpe detectado · saque"},
     hud_count=("{n} foto", "{n} fotos"), hud_real="Foto real de la app",
-    frame_alt={"fh": "Foto real de Smashot en el instante del disparo: drive desde el fondo de la pista, con el mapa del cuerpo superpuesto.",
-               "bh": "Foto real de Smashot en el instante del disparo: revés desde el fondo de la pista, con el mapa del cuerpo superpuesto.",
-               "sv": "Foto real de Smashot en el instante del disparo: saque, con el mapa del cuerpo superpuesto."},
+    hud_map="Mapeando el cuerpo",
+    frame_alt={"fh": "Foto real hecha con Smashot: drive desde el fondo de la pista.",
+               "bh": "Foto real hecha con Smashot: revés desde el fondo de la pista.",
+               "sv": "Foto real hecha con Smashot: saque."},
     car_label="Fotos reales hechas con Smashot", car_dot="Ver foto {n}",
     steps_h="Tres pasos. Ningún fotógrafo.",
     steps_p="Sin trípode con temporizador, sin pedírselo a un amigo, sin grabar todo el entrenamiento para hacer capturas después.",
@@ -181,9 +184,10 @@ LANGS = {
     trust=["Works offline", "No account", "No ads", "Photos stay on your iPhone"],
     hud_live="LIVE", hud_hit={"fh": "Shot detected · forehand", "bh": "Shot detected · backhand", "sv": "Shot detected · serve"},
     hud_count=("{n} photo", "{n} photos"), hud_real="Real photo from the app",
-    frame_alt={"fh": "A real Smashot photo at the moment it fires: a forehand from the baseline, with the body tracking drawn on top.",
-               "bh": "A real Smashot photo at the moment it fires: a backhand from the baseline, with the body tracking drawn on top.",
-               "sv": "A real Smashot photo at the moment it fires: a serve, with the body tracking drawn on top."},
+    hud_map="Tracking the body",
+    frame_alt={"fh": "A real photo taken by Smashot: a forehand from the baseline.",
+               "bh": "A real photo taken by Smashot: a backhand from the baseline.",
+               "sv": "A real photo taken by Smashot: a serve."},
     car_label="Real photos taken with Smashot", car_dot="Show photo {n}",
     steps_h="Three steps. No photographer.",
     steps_p="No tripod with a timer, no asking a friend, no recording the whole practice to grab screenshots later.",
@@ -297,7 +301,7 @@ nav .wrap{display:flex;align-items:center;gap:22px;height:64px}
 .note b{color:#fff}
 /* quadro da câmera */
 .frame{position:relative;margin:0;border-radius:22px;overflow:hidden;aspect-ratio:4/3;background:#0c1d30;box-shadow:0 40px 90px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.08)}
-.frame img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s}.frame img.on{opacity:1}.frame::after{content:"";position:absolute;inset:10px;z-index:2;pointer-events:none;border-radius:14px;background:linear-gradient(#fff,#fff) 0 0/26px 3px,linear-gradient(#fff,#fff) 0 0/3px 26px,linear-gradient(#fff,#fff) 100% 0/26px 3px,linear-gradient(#fff,#fff) 100% 0/3px 26px,linear-gradient(#fff,#fff) 0 100%/26px 3px,linear-gradient(#fff,#fff) 0 100%/3px 26px,linear-gradient(#fff,#fff) 100% 100%/26px 3px,linear-gradient(#fff,#fff) 100% 100%/3px 26px;background-repeat:no-repeat;opacity:0}.frame.take::after{animation:snap .5s ease-out}@keyframes snap{0%{opacity:.95;transform:scale(1.06)}60%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1)}}.frame.take .flash{animation:shot .45s ease-out}@keyframes shot{0%{opacity:.85}100%{opacity:0}}.frame.take .hud-hit{animation:pop .45s ease-out}@keyframes pop{0%{transform:scale(.8);opacity:0}60%{transform:scale(1.08);opacity:1}100%{transform:scale(1)}}.hud-real{bottom:14px;left:14px;color:#fff}.dots{display:flex;justify-content:center;gap:8px;margin-top:14px}.dots button{width:9px;height:9px;padding:0;border:0;border-radius:999px;background:rgba(255,255,255,.28);cursor:pointer;transition:width .25s,background .25s}.dots button[aria-current="true"]{width:26px;background:var(--lime)}
+.frame img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s}.frame img.on{opacity:1}.frame::after{content:"";position:absolute;inset:10px;z-index:2;pointer-events:none;border-radius:14px;background:linear-gradient(#fff,#fff) 0 0/26px 3px,linear-gradient(#fff,#fff) 0 0/3px 26px,linear-gradient(#fff,#fff) 100% 0/26px 3px,linear-gradient(#fff,#fff) 100% 0/3px 26px,linear-gradient(#fff,#fff) 0 100%/26px 3px,linear-gradient(#fff,#fff) 0 100%/3px 26px,linear-gradient(#fff,#fff) 100% 100%/26px 3px,linear-gradient(#fff,#fff) 100% 100%/3px 26px;background-repeat:no-repeat;opacity:0}.frame.take::after{animation:snap .5s ease-out}@keyframes snap{0%{opacity:.95;transform:scale(1.06)}60%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1)}}.frame.take .flash{animation:shot .45s ease-out}@keyframes shot{0%{opacity:.85}100%{opacity:0}}.frame.take .hud-hit{animation:pop .45s ease-out}@keyframes pop{0%{transform:scale(.8);opacity:0}60%{transform:scale(1.08);opacity:1}100%{transform:scale(1)}}.map{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;opacity:0;transition:opacity .25s}.map.on{opacity:1}.map .th{stroke:rgba(255,255,255,.25);stroke-width:2}.map .bx{fill:none;stroke:rgba(255,214,10,.7);stroke-width:3}.map .sk{stroke:#30d158;fill:#30d158;transition:stroke .2s,fill .2s}.map.fire .sk{stroke:#ffd60a;fill:#ffd60a}.map .gl{stroke-width:15;opacity:.45;stroke-linecap:round}.map .bn{stroke-width:5;opacity:.85;stroke-linecap:round}.map .jt{fill-opacity:.45;stroke-width:3}.hud-hit.scan{color:#fff;border-color:rgba(255,255,255,.35)}.hud-real{bottom:14px;left:14px;color:#fff}.dots{display:flex;justify-content:center;gap:8px;margin-top:14px}.dots button{width:9px;height:9px;padding:0;border:0;border-radius:999px;background:rgba(255,255,255,.28);cursor:pointer;transition:width .25s,background .25s}.dots button[aria-current="true"]{width:26px;background:var(--lime)}
 .hud{position:absolute;z-index:2;font:600 12.5px Poppins,sans-serif;padding:6px 11px;border-radius:999px;background:rgba(10,27,51,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .hud-live{top:14px;left:14px;color:#fff;letter-spacing:.06em}
 .hud-live i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ff4d4d;margin-right:7px;animation:blink 1.4s infinite}
@@ -305,7 +309,7 @@ nav .wrap{display:flex;align-items:center;gap:22px;height:64px}
 .hud-count{bottom:14px;right:14px;color:#fff}
 .flash{position:absolute;inset:0;background:#fff;opacity:0;z-index:1;pointer-events:none}
 @keyframes blink{50%{opacity:.25}}
-@media (prefers-reduced-motion:reduce){.frame.take .flash,.frame.take::after,.frame.take .hud-hit,.hud-live i{animation:none}.frame img{transition:none}}
+@media (prefers-reduced-motion:reduce){.frame.take .flash,.frame.take::after,.frame.take .hud-hit,.hud-live i{animation:none}.frame img,.map,.map .sk{transition:none}}
 .trust{border-bottom:1px solid var(--line);background:#081628}
 .trust ul{list-style:none;margin:0;padding:16px 0;display:flex;flex-wrap:wrap;gap:10px 30px;justify-content:center;font-size:14.5px;color:var(--muted)}
 .trust li{display:flex;align-items:center;gap:8px}
@@ -446,21 +450,43 @@ def jsonld(key, L):
     return f'<script type="application/ld+json">{dump(app)}</script>\n<script type="application/ld+json">{dump(faq)}</script>'
 
 
+GEO = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "shots-overlay.json")))
+
+def map_svg(name, first):
+    """Mapeamento do corpo como o app desenha (terços, caixa do corpo, esqueleto verde que fica amarelo ao disparar)."""
+    g = GEO[name.split("-")[1].split(".")[0]]
+    th = "".join(f'<line class="th" x1="{x}" y1="0" x2="{x}" y2="900"/>' for x in (400, 800)) + \
+         "".join(f'<line class="th" x1="0" y1="{y}" x2="1200" y2="{y}"/>' for y in (300, 600))
+    x0, y0, x1, y1 = g["box"]
+    bones = "".join(f'<line x1="{a}" y1="{b}" x2="{c}" y2="{d}"/>' for a, b, c, d in g["bones"])
+    joints = "".join(f'<circle cx="{x}" cy="{y}" r="7"/>' for x, y in g["joints"])
+    return (f'<svg class="map{" on" if first else ""}" viewBox="0 0 1200 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'
+            f'{th}<rect class="bx" x="{x0}" y="{y0}" width="{round(x1 - x0, 1)}" height="{round(y1 - y0, 1)}"/>'
+            f'<g class="sk"><g class="gl" filter="url(#mapglow)">{bones}</g><g class="bn">{bones}</g><g class="jt">{joints}</g></g></svg>')
+
 CAROUSEL_JS = r"""(function(){var f=document.querySelector('.frame');if(!f)return;
-var imgs=f.querySelectorAll('img'),dots=document.querySelectorAll('.dots button'),hit=f.querySelector('.hud-hit span'),
-cnt=f.querySelector('.hud-count'),i=0,taken=1,t=null,
+var imgs=f.querySelectorAll('img'),maps=f.querySelectorAll('.map'),dots=document.querySelectorAll('.dots button'),
+box=f.querySelector('.hud-hit'),hit=box.querySelector('span'),cnt=f.querySelector('.hud-count'),
+i=0,taken=0,tn=null,t1=null,t2=null,paused=false,
+MAP=2000,FIRE=1500,STEP=3400,
 still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-function show(n,user){imgs[i].classList.remove('on');dots[i].removeAttribute('aria-current');
+function take(){maps[i].classList.remove('on','fire');box.classList.remove('scan');hit.textContent=imgs[i].dataset.hit;
+taken++;cnt.textContent=(taken==1?f.dataset.one:f.dataset.many).replace('{n}',taken);
+f.classList.remove('take');void f.offsetWidth;f.classList.add('take');}
+function next(){clearTimeout(tn);if(!still&&!paused&&!document.hidden)tn=setTimeout(function(){show(i+1)},STEP);}
+function show(n){clearTimeout(t1);clearTimeout(t2);
+imgs[i].classList.remove('on');maps[i].classList.remove('on','fire');dots[i].removeAttribute('aria-current');
 i=(n+imgs.length)%imgs.length;imgs[i].classList.add('on');dots[i].setAttribute('aria-current','true');
-hit.textContent=imgs[i].dataset.hit;taken++;cnt.textContent=(taken==1?f.dataset.one:f.dataset.many).replace('{n}',taken);
-f.classList.remove('take');void f.offsetWidth;f.classList.add('take');if(user)restart();}
-function restart(){clearInterval(t);if(!still)t=setInterval(function(){show(i+1)},3400);}
-dots.forEach(function(d,k){d.addEventListener('click',function(){if(k!=i)show(k,true)})});
+f.classList.remove('take');next();
+if(still){take();return;}
+maps[i].classList.add('on');box.classList.add('scan');hit.textContent=f.dataset.map;
+t1=setTimeout(function(){maps[i].classList.add('fire')},FIRE);t2=setTimeout(take,MAP);}
+dots.forEach(function(d,k){d.addEventListener('click',function(){if(k!=i)show(k)})});
 var x0=null;f.addEventListener('pointerdown',function(e){x0=e.clientX});
-f.addEventListener('pointerup',function(e){if(x0===null)return;var dx=e.clientX-x0;x0=null;if(Math.abs(dx)>40)show(i+(dx<0?1:-1),true)});
-f.addEventListener('mouseenter',function(){clearInterval(t)});f.addEventListener('mouseleave',restart);
-document.addEventListener('visibilitychange',function(){document.hidden?clearInterval(t):restart()});
-restart();})();"""
+f.addEventListener('pointerup',function(e){if(x0===null)return;var dx=e.clientX-x0;x0=null;if(Math.abs(dx)>40)show(i+(dx<0?1:-1))});
+f.addEventListener('mouseenter',function(){paused=true;clearTimeout(tn)});f.addEventListener('mouseleave',function(){paused=false;next()});
+document.addEventListener('visibilitychange',function(){document.hidden?clearTimeout(tn):next()});
+show(0);})();"""
 
 def page(key):
     L = LANGS[key]
@@ -484,6 +510,7 @@ def page(key):
         f'<img src="/{f}" alt="{esc(L["frame_alt"][k])}" width="1200" height="900" data-hit="{esc(L["hud_hit"][k])}"'
         + (' class="on" fetchpriority="high"' if i == 0 else ' loading="lazy" decoding="async"') + ">"
         for i, (f, k) in enumerate(SHOTS))
+    maps = "\n    ".join(map_svg(f, i == 0) for i, (f, k) in enumerate(SHOTS))
     dots = "".join(f'<button type="button" aria-label="{esc(L["car_dot"].format(n=i))}"' + (' aria-current="true"' if i == 1 else "") + "></button>"
                    for i in range(1, len(SHOTS) + 1))
     return f"""<!DOCTYPE html>
@@ -542,12 +569,14 @@ def page(key):
     <p class="note">{esc(L['note'])}<br>{L['price_line']}</p>
   </div>
   <div class="shots">
-  <figure class="frame" role="group" aria-roledescription="carousel" aria-label="{esc(L['car_label'])}" data-one="{esc(L['hud_count'][0])}" data-many="{esc(L['hud_count'][1])}">
+  <figure class="frame" role="group" aria-roledescription="carousel" aria-label="{esc(L['car_label'])}" data-one="{esc(L['hud_count'][0])}" data-many="{esc(L['hud_count'][1])}" data-map="{esc(L['hud_map'])}">
     {slides}
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="mapglow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="7"/></filter></svg>
+    {maps}
     <span class="hud hud-live"><i></i>{esc(L['hud_live'])}</span>
-    <span class="hud hud-hit">● <span>{esc(L['hud_hit'][SHOTS[0][1]])}</span></span>
+    <span class="hud hud-hit scan">● <span>{esc(L['hud_map'])}</span></span>
     <span class="hud hud-real">{esc(L['hud_real'])}</span>
-    <span class="hud hud-count">{esc(L['hud_count'][0].format(n=1))}</span>
+    <span class="hud hud-count">{esc(L['hud_count'][1].format(n=0))}</span>
     <div class="flash"></div>
   </figure>
   <div class="dots">{dots}</div>
