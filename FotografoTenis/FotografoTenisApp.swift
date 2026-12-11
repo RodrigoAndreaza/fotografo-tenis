@@ -27,11 +27,13 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 struct FotografoTenisApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var model = AppModel()
+    @StateObject private var purchases = Purchases()
 
     var body: some Scene {
         WindowGroup {
             ContentView()
                 .environmentObject(model)
+                .environmentObject(purchases)
                 .preferredColorScheme(.dark)
                 .statusBarHidden(true)
         }
