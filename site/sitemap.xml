@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url><loc>https://smashot.pages.dev/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://smashot.pages.dev/"/>
+    <xhtml:link rel="alternate" hreflang="es-ES" href="https://smashot.pages.dev/es/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://smashot.pages.dev/en/"/>
+  </url>
+  <url><loc>https://smashot.pages.dev/es/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://smashot.pages.dev/"/>
+    <xhtml:link rel="alternate" hreflang="es-ES" href="https://smashot.pages.dev/es/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://smashot.pages.dev/en/"/>
+  </url>
+  <url><loc>https://smashot.pages.dev/en/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://smashot.pages.dev/"/>
+    <xhtml:link rel="alternate" hreflang="es-ES" href="https://smashot.pages.dev/es/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://smashot.pages.dev/en/"/>
+  </url>
+  <url><loc>https://smashot.pages.dev/privacidade</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://smashot.pages.dev/privacidade"/>
+    <xhtml:link rel="alternate" hreflang="es-ES" href="https://smashot.pages.dev/es/privacidad"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://smashot.pages.dev/en/privacy"/>
+  </url>
+  <url><loc>https://smashot.pages.dev/es/privacidad</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://smashot.pages.dev/privacidade"/>
+    <xhtml:link rel="alternate" hreflang="es-ES" href="https://smashot.pages.dev/es/privacidad"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://smashot.pages.dev/en/privacy"/>
+  </url>
+  <url><loc>https://smashot.pages.dev/en/privacy</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://smashot.pages.dev/privacidade"/>
+    <xhtml:link rel="alternate" hreflang="es-ES" href="https://smashot.pages.dev/es/privacidad"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://smashot.pages.dev/en/privacy"/>
+  </url>
+</urlset>

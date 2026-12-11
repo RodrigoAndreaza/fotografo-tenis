@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+  <defs>
+    <linearGradient id="fence" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16324a"/><stop offset="1" stop-color="#1d4a3e"/></linearGradient>
+    <linearGradient id="court" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a6f9e"/><stop offset="1" stop-color="#1d5a85"/></linearGradient>
+    <radialGradient id="light" cx=".55" cy=".35" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="swing" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#D9F53D" stop-opacity="0"/><stop offset="1" stop-color="#D9F53D" stop-opacity=".55"/></linearGradient>
+    <filter id="blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2"/></filter>
+    <filter id="soft"><feGaussianBlur stdDeviation="1.1"/></filter>
+    <pattern id="mesh" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0H14M0 0V14" stroke="#fff" stroke-opacity=".06" stroke-width="1.2"/></pattern>
+  </defs>
+  <!-- fundo: alambrado e quadra -->
+  <rect width="800" height="600" fill="url(#fence)"/>
+  <rect width="800" height="300" fill="url(#mesh)"/>
+  <rect y="282" width="800" height="14" fill="#0e2233" opacity=".7"/>
+  <rect y="296" width="800" height="304" fill="url(#court)"/>
+  <path d="M0 470 H800" stroke="#fff" stroke-opacity=".85" stroke-width="7"/>
+  <path d="M120 296 L20 600 M690 296 L800 520" stroke="#fff" stroke-opacity=".55" stroke-width="5"/>
+  <path d="M398 462 v16" stroke="#fff" stroke-opacity=".85" stroke-width="6"/>
+  <rect width="800" height="600" fill="url(#light)"/>
+  <!-- sombra -->
+  <ellipse cx="405" cy="548" rx="120" ry="14" fill="#06121f" opacity=".45" filter="url(#blur)"/>
+  <!-- rastro do swing -->
+  <path d="M300 405 C 360 470, 470 430, 545 330 C 575 290, 590 245, 596 205" fill="none" stroke="url(#swing)" stroke-width="30" stroke-linecap="round" opacity=".55" filter="url(#blur)"/>
+  <!-- jogador -->
+  <g filter="url(#soft)" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <!-- perna de trás -->
+    <path d="M388 335 L352 432 L318 520" stroke="#c98d68" stroke-width="20"/>
+    <path d="M388 335 L356 420" stroke="#1b2433" stroke-width="31"/>
+    <path d="M316 521 l-30 9" stroke="#f2f4f7" stroke-width="15"/>
+    <!-- perna da frente -->
+    <path d="M420 337 L465 425 L478 527" stroke="#d79a74" stroke-width="21"/>
+    <path d="M420 337 L460 418" stroke="#1b2433" stroke-width="32"/>
+    <path d="M479 528 l30 4" stroke="#f2f4f7" stroke-width="15"/>
+    <!-- tronco girado -->
+    <path d="M372 212 C 360 260, 372 310, 384 342 L 428 344 C 440 300, 436 250, 424 214 Z" fill="#f4f6f8" stroke="#f4f6f8" stroke-width="10"/>
+    <!-- braço de apoio -->
+    <path d="M374 220 L330 250 L292 262" stroke="#d79a74" stroke-width="15"/>
+    <path d="M374 220 L344 241" stroke="#f4f6f8" stroke-width="20"/>
+    <!-- cabeça -->
+    <path d="M396 206 v-14" stroke="#c98d68" stroke-width="16"/>
+    <circle cx="398" cy="176" r="23" fill="#d79a74"/>
+    <path d="M376 170 a23 23 0 0 1 44 -6 l4 4 h-50 z" fill="#1b2433"/>
+    <path d="M378 166 h48" stroke="#D9F53D" stroke-width="6"/>
+    <!-- braço do golpe -->
+    <path d="M424 222 L478 238 L536 212" stroke="#d79a74" stroke-width="15"/>
+    <path d="M424 222 L456 232" stroke="#f4f6f8" stroke-width="20"/>
+    <!-- raquete -->
+    <path d="M536 212 L566 186" stroke="#1b2433" stroke-width="8"/>
+    <ellipse cx="590" cy="160" rx="24" ry="32" transform="rotate(42 590 160)" fill="#ffffff" fill-opacity=".1" stroke="#0d1828" stroke-width="7"/>
+  </g>
+  <!-- bola -->
+  <path d="M700 140 L628 152" stroke="#D9F53D" stroke-opacity=".35" stroke-width="10" stroke-linecap="round" filter="url(#blur)"/>
+  <circle cx="626" cy="153" r="9" fill="#D9F53D"/>
+  <!-- mapeamento do corpo -->
+  <g stroke="#D9F53D" stroke-opacity=".75" stroke-width="3.5" stroke-linecap="round" fill="none">
+    <path d="M398 176 L396 206"/>
+    <path d="M374 220 L424 222"/>
+    <path d="M374 220 L330 250 L292 262"/>
+    <path d="M424 222 L478 238 L536 212"/>
+    <path d="M374 220 L388 335 M424 222 L420 337 M388 335 L420 337"/>
+    <path d="M388 335 L352 432 L318 520"/>
+    <path d="M420 337 L465 425 L478 527"/>
+  </g>
+  <g fill="#0A1B33" stroke="#D9F53D" stroke-width="3" fill-opacity=".55">
+    <circle cx="398" cy="176" r="6"/><circle cx="396" cy="206" r="5"/>
+    <circle cx="374" cy="220" r="6"/><circle cx="424" cy="222" r="6"/>
+    <circle cx="330" cy="250" r="5.5"/><circle cx="292" cy="262" r="5.5"/>
+    <circle cx="478" cy="238" r="5.5"/><circle cx="536" cy="212" r="7" fill="#D9F53D" fill-opacity=".9"/>
+    <circle cx="388" cy="335" r="6"/><circle cx="420" cy="337" r="6"/>
+    <circle cx="352" cy="432" r="5.5"/><circle cx="465" cy="425" r="5.5"/>
+    <circle cx="318" cy="520" r="5.5"/><circle cx="478" cy="527" r="5.5"/>
+  </g>
+  <!-- caixa do jogador -->
+  <g stroke="#D9F53D" stroke-width="3" stroke-opacity=".9" fill="none" stroke-linecap="round">
+    <path d="M262 150 v-26 h26"/><path d="M636 124 h26 v26"/>
+    <path d="M262 520 v26 h26"/><path d="M636 546 h26 v-26"/>
+  </g>
+  <!-- terços -->
+  <g stroke="#fff" stroke-opacity=".14" stroke-width="1.5"><path d="M267 0V600M533 0V600M0 200H800M0 400H800"/></g>
+</svg>
