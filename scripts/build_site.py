@@ -10,8 +10,8 @@ import json
 import os
 import pathlib
 
-BASE = "https://smashot.pages.dev"
-CONTACT = "rodrigo.andreaza@gmail.com"
+BASE = "https://smashotapp.com"
+CONTACT = "contato@smashotapp.com"
 ROOT = pathlib.Path(__file__).resolve().parent.parent / "site"
 # Fotos reais tiradas pelo Smashot (limpas). O mapeamento do corpo vem de scripts/shots-overlay.json e aparece por cima nos 2 primeiros segundos de cada foto.
 # (arquivo, tipo do golpe). A primeira é a que carrega primeiro e vai para a imagem de compartilhamento.
