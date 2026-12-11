@@ -28,6 +28,16 @@ final class AppModel: ObservableObject {
     }
     /// Rotação atual da captura (0 paisagem, 90 retrato, 180 paisagem invertida).
     @Published var captureAngle: CGFloat = 0
+    /// Sessão grátis chegou ao limite de fotos; a tela de venda aparece.
+    @Published var freeLimitReached = false
+    /// Espelho da compra única (o StoreKit fica em `Purchases`).
+    @Published private(set) var unlocked = false
+
+    // Limite do plano grátis, lido na fila de análise.
+    private let freeLock = NSLock()
+    private var freeUnlocked = false
+    private var freeUsed = 0
+    private var freeStopped = false
 
     @Published var armed = false {
         didSet {
@@ -36,6 +46,7 @@ final class AppModel: ObservableObject {
                 AppDelegate.lock(to: Self.mask(for: captureAngle))
                 engine.resetSession()
                 store.beginSession()
+                freeLock.lock(); freeUsed = 0; freeStopped = false; freeLock.unlock()
                 sessionShots = 0
                 sessionClips = 0
                 simulatedShots = 0
@@ -89,6 +100,35 @@ final class AppModel: ObservableObject {
             self?.store.addClip(clip)
             DispatchQueue.main.async { self?.sessionClips += 1 }
         }
+    }
+
+    // MARK: Plano grátis
+
+    func setUnlocked(_ v: Bool) {
+        unlocked = v
+        freeLock.lock(); freeUnlocked = v; freeLock.unlock()
+    }
+
+    /// Conta um disparo (ou clipe, no modo só vídeo) da sessão grátis.
+    /// Ao passar do limite, encerra a sessão e pede a tela de venda.
+    private func consumeFreeCapture() -> Bool {
+        freeLock.lock()
+        if freeUnlocked { freeLock.unlock(); return true }
+        if freeUsed < Purchases.freeLimit {
+            freeUsed += 1
+            freeLock.unlock()
+            return true
+        }
+        let first = !freeStopped
+        freeStopped = true
+        freeLock.unlock()
+        if first {
+            DispatchQueue.main.async {
+                self.armed = false
+                self.freeLimitReached = true
+            }
+        }
+        return false
     }
 
     // MARK: Orientação
@@ -193,7 +233,9 @@ final class AppModel: ObservableObject {
 
         if mode.videos && armed && !settings.calibrationMode {
             recorder.noteScore(time: t, total: d.breakdown.total, motion: d.breakdown.bodyMotion)
-            if d.strokeEvent { recorder.markEvent(time: t, category: d.breakdown.category) }
+            if d.strokeEvent, mode.photos || consumeFreeCapture() {
+                recorder.markEvent(time: t, category: d.breakdown.category)
+            }
         }
 
         if let fp = d.focusPoint, t - lastFocusTime > 0.6 {
@@ -210,6 +252,7 @@ final class AppModel: ObservableObject {
 
     private func trigger(_ d: EngineDecision) {
         let calibration = engine.settings.calibrationMode
+        if !calibration && !consumeFreeCapture() { return }
         DispatchQueue.main.async {
             if calibration { self.simulatedShots += 1 } else { self.sessionShots += 1 }
             self.flash = true

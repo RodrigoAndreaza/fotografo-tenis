@@ -3,6 +3,7 @@ import Combine
 
 struct ContentView: View {
     @EnvironmentObject var model: AppModel
+    @EnvironmentObject var purchases: Purchases
     @State private var showGallery = false
     @State private var showSettings = false
     @State private var showSplash = true
@@ -56,7 +57,13 @@ struct ContentView: View {
             }
         }
         .sheet(isPresented: $showGallery) { GalleryView(store: model.store) }
-        .sheet(isPresented: $showSettings) { SettingsView(store: model.store).environmentObject(model) }
+        .sheet(isPresented: $showSettings) {
+            SettingsView(store: model.store).environmentObject(model).environmentObject(purchases)
+        }
+        .sheet(isPresented: $model.freeLimitReached) {
+            PaywallView(reachedLimit: true).environmentObject(purchases)
+        }
+        .onReceive(purchases.$unlocked) { model.setUnlocked($0) }
     }
 
     // MARK: Layouts
@@ -140,6 +147,11 @@ struct ContentView: View {
             Text(statusText)
             if model.armed && !model.settings.calibrationMode {
                 SessionCounter(store: model.store)
+                if !model.unlocked {
+                    let used = model.captureMode.photos ? model.sessionShots : model.sessionClips
+                    Text("Grátis: \(min(used, Purchases.freeLimit)) de \(Purchases.freeLimit)")
+                        .foregroundStyle(Color("BrandLime"))
+                }
             }
         }
         .font(.caption.bold().monospacedDigit())
@@ -198,12 +210,35 @@ struct SessionCounter: View {
 
 struct SettingsView: View {
     @EnvironmentObject var model: AppModel
+    @EnvironmentObject var purchases: Purchases
     @ObservedObject var store: PhotoStore
     @Environment(\.dismiss) private var dismiss
+    @State private var showPaywall = false
 
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    if purchases.unlocked {
+                        Label("Acesso completo liberado", systemImage: "checkmark.seal.fill")
+                            .foregroundStyle(Color("BrandLime"))
+                    } else {
+                        Button {
+                            showPaywall = true
+                        } label: {
+                            Label(purchases.product.map { "Liberar acesso completo (\($0.displayPrice))" }
+                                  ?? "Liberar acesso completo", systemImage: "lock.open")
+                        }
+                        Button("Restaurar compras") { Task { await purchases.restore() } }
+                            .disabled(purchases.busy)
+                    }
+                } header: {
+                    Text("Smashot Completo")
+                } footer: {
+                    if !purchases.unlocked {
+                        Text("Grátis: até \(Purchases.freeLimit) fotos por sessão. Com a compra única, sem limite e sem mensalidade.")
+                    }
+                }
                 Section {
                     Picker("Capturar", selection: $model.captureMode) {
                         ForEach(CaptureMode.allCases) { m in Text(m.label).tag(m) }
@@ -271,6 +306,13 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("Ajustes")
+            .sheet(isPresented: $showPaywall) { PaywallView().environmentObject(purchases) }
+            .alert("Smashot", isPresented: Binding(get: { purchases.errorMessage != nil && !showPaywall },
+                                                   set: { if !$0 { purchases.errorMessage = nil } })) {
+                Button("OK", role: .cancel) { }
+            } message: {
+                Text(purchases.errorMessage ?? "")
+            }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("OK") { dismiss() } }
             }
