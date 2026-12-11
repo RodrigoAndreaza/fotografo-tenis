@@ -71,10 +71,6 @@ LANGS = {
     privacy_h="Sua quadra, suas fotos",
     privacy_p="O Smashot não tem conta, não tem anúncio e não envia suas imagens para lugar nenhum. A análise acontece no iPhone e tudo fica com você.",
     privacy_link="Leia a política de privacidade",
-    quote="Criado por quem passou <span>22 anos atrás das câmeras de TV</span> e joga tênis há 30.",
-    author="Rodrigo Andreaza, criador do Smashot",
-    creator_p="O Smashot nasceu da experiência de quem fez cobertura esportiva ao vivo e sabe o que torna uma imagem de esporte boa: o momento do golpe, o enquadramento e a luz.",
-    stat1="anos de quadra", stat2="anos de TV",
     faq_h="Dúvidas frequentes",
     faq=[("Preciso de tripé?", "Não. Basta um apoio firme de onde a câmera veja você jogando: um suporte, o alambrado, o banco ou a beira da mesa. Funciona na vertical e na horizontal."),
          ("Funciona sem internet?", "Sim. Toda a análise acontece no iPhone, então o Smashot funciona na quadra mesmo sem sinal."),
@@ -145,10 +141,6 @@ LANGS = {
     privacy_h="Tu pista, tus fotos",
     privacy_p="Smashot no tiene cuenta, ni anuncios, ni envía tus imágenes a ningún sitio. El análisis se hace en el iPhone y todo se queda contigo.",
     privacy_link="Lee la política de privacidad",
-    quote="Creado por alguien que pasó <span>22 años detrás de las cámaras de televisión</span> y juega al tenis desde hace 30.",
-    author="Rodrigo Andreaza, creador de Smashot",
-    creator_p="Smashot nace de la experiencia de quien ha hecho retransmisiones deportivas en directo y sabe qué hace buena una imagen de deporte: el momento del golpe, el encuadre y la luz.",
-    stat1="años de pista", stat2="años de televisión",
     faq_h="Preguntas frecuentes",
     faq=[("¿Necesito un trípode?", "No. Basta con un apoyo firme desde donde la cámara te vea jugar: un soporte, la valla, el banco o el borde de la mesa. Funciona en vertical y en horizontal."),
          ("¿Funciona sin conexión?", "Sí. Todo el análisis se hace en el iPhone, así que Smashot funciona en la pista aunque no haya cobertura."),
@@ -219,10 +211,6 @@ LANGS = {
     privacy_h="Your court, your photos",
     privacy_p="Smashot has no account and no ads, and it doesn't send your images anywhere. The analysis happens on your iPhone and everything stays with you.",
     privacy_link="Read the privacy policy",
-    quote="Made by someone who spent <span>22 years behind TV cameras</span> and has played tennis for 30.",
-    author="Rodrigo Andreaza, creator of Smashot",
-    creator_p="Smashot comes from years of live sports broadcasting and knowing what makes a great sports image: the moment of the shot, the framing and the light.",
-    stat1="years on court", stat2="years in TV",
     faq_h="Frequently asked questions",
     faq=[("Do I need a tripod?", "No. Any steady spot where the camera can see you play will do: a stand, the fence, the bench or the edge of the table. It works in portrait and landscape."),
          ("Does it work offline?", "Yes. All the analysis happens on your iPhone, so Smashot works on court even with no signal."),
@@ -347,19 +335,12 @@ section{padding:88px 0}
 .plan li{display:flex;gap:10px;align-items:flex-start}
 .plan li svg{flex:none;width:20px;height:20px;margin-top:2px;stroke:var(--lime);fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .fine{max-width:860px;margin:22px auto 0;text-align:center;color:var(--muted);font-size:13.5px}
-/* privacidade e criador */
+/* privacidade */
 .privacy{display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:36px}
 .privacy .lock{width:72px;height:72px;border-radius:20px;background:rgba(217,245,61,.12);display:grid;place-items:center}
 .privacy .lock svg{width:36px;height:36px;stroke:var(--lime);fill:none;stroke-width:1.8}
 .privacy h3{font-size:24px;margin-bottom:8px}
 .privacy p{margin:0;color:var(--muted)}
-.creator{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center}
-.quote{font:600 24px/1.35 Poppins,sans-serif;margin:0 0 10px}
-.quote span{color:var(--lime)}
-.creator p{color:var(--muted)}
-.stat-row{display:flex;gap:28px;margin-top:22px}
-.stat b{display:block;font:800 36px Poppins,sans-serif;color:#fff}
-.stat span{color:var(--muted);font-size:14px}
 /* dúvidas */
 .faq{max-width:820px;margin:0 auto;display:grid;gap:12px}
 .faq details{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:0 22px}
@@ -380,7 +361,7 @@ footer a{color:var(--muted)}
 @media (max-width:960px){.links{display:none}}
 @media (max-width:860px){
   .hero{padding:40px 0 56px}
-  .hero .wrap,.creator{grid-template-columns:1fr;gap:36px}
+  .hero .wrap{grid-template-columns:1fr;gap:36px}
   .steps,.features,.plans{grid-template-columns:1fr}
   .sports{grid-template-columns:1fr 1fr}
   .privacy{grid-template-columns:1fr;padding:28px}
@@ -436,7 +417,6 @@ def jsonld(key, L):
         "name": "Smashot", "operatingSystem": L["os"], "applicationCategory": "PhotographyApplication",
         "description": L["desc"], "inLanguage": L["code"], "url": BASE + L["path"],
         "image": BASE + "/icon.png",
-        "author": {"@type": "Person", "name": "Rodrigo Andreaza"},
         "offers": [
             {"@type": "Offer", "name": L["free_name"], "price": "0", "priceCurrency": L["price_currency"]},
             {"@type": "Offer", "name": L["pro_name"], "price": L["price_amount"], "priceCurrency": L["price_currency"]},
@@ -616,15 +596,7 @@ def page(key):
   </div>
 </div></section>
 
-<section class="alt"><div class="wrap creator">
-  <div><p class="quote">{L['quote']}</p><p>{esc(L['author'])}</p></div>
-  <div>
-    <p>{esc(L['creator_p'])}</p>
-    <div class="stat-row"><div class="stat"><b>30</b><span>{esc(L['stat1'])}</span></div><div class="stat"><b>22</b><span>{esc(L['stat2'])}</span></div></div>
-  </div>
-</div></section>
-
-<section id="duvidas"><div class="wrap">
+<section class="alt" id="duvidas"><div class="wrap">
   <div class="sec-head center"><h2>{esc(L['faq_h'])}</h2></div>
   <div class="faq">{faq}</div>
 </div></section>
