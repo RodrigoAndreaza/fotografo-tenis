@@ -12,9 +12,16 @@ final class CameraController: NSObject {
     private var device: AVCaptureDevice?
     private var exposureTimer: DispatchSourceTimer?
     private var shutterSeconds: Double = 1.0 / 1000.0
-    /// Rotação aplicada aos quadros e às fotos: 0 = paisagem (botão lateral à direita),
-    /// 90 = retrato, 180 = paisagem invertida. Lida na fila da sessão.
-    private var rotationAngle: CGFloat = 0
+    /// Orientação escolhida na interface: 0 = paisagem (botão lateral à direita),
+    /// 90 = retrato, 180 = paisagem invertida. Os quadros de análise e de vídeo continuam
+    /// sempre na posição do sensor (como na versão que funcionava); a rotação é aplicada
+    /// por software (Vision e vídeo) e na foto no momento do disparo.
+    private var _rotationAngle: CGFloat = 0
+    private let angleLock = NSLock()
+    var rotationAngle: CGFloat {
+        angleLock.lock(); defer { angleLock.unlock() }
+        return _rotationAngle
+    }
     private var useHEVC = false
 
     private var inFlight: [Int64: PhotoContext] = [:]
@@ -68,7 +75,12 @@ final class CameraController: NSObject {
         videoOutput.setSampleBufferDelegate(self, queue: videoQueue)
         if session.canAddOutput(videoOutput) { session.addOutput(videoOutput) }
 
-        applyRotation()
+        // Quadros de análise e de vídeo sempre na posição do sensor (sem girar os buffers).
+        for output in [videoOutput as AVCaptureOutput, photoOutput as AVCaptureOutput] {
+            if let c = output.connection(with: .video), c.isVideoRotationAngleSupported(0) {
+                c.videoRotationAngle = 0
+            }
+        }
 
         // Disparo responsivo: ZSL -> responsive capture -> fast capture (nessa ordem).
         photoOutput.maxPhotoQualityPrioritization = .balanced
@@ -132,21 +144,12 @@ final class CameraController: NSObject {
         }
     }
 
-    /// Gira quadros de análise, vídeo e fotos para a orientação da interface.
+    /// Registra a orientação da interface. Não mexe nas conexões da câmera: a análise
+    /// usa `rotationAngle` para orientar o Vision e a foto recebe a rotação no disparo.
     func setRotation(_ angle: CGFloat) {
-        sessionQueue.async {
-            guard angle != self.rotationAngle else { return }
-            self.rotationAngle = angle
-            self.applyRotation()
-        }
-    }
-
-    private func applyRotation() {
-        for output in [videoOutput as AVCaptureOutput, photoOutput as AVCaptureOutput] {
-            if let c = output.connection(with: .video), c.isVideoRotationAngleSupported(rotationAngle) {
-                c.videoRotationAngle = rotationAngle
-            }
-        }
+        angleLock.lock()
+        _rotationAngle = angle
+        angleLock.unlock()
     }
 
     func setShutter(_ seconds: Double) {
@@ -231,6 +234,11 @@ final class CameraController: NSObject {
             settings.photoQualityPrioritization = .balanced
             settings.flashMode = .off
             settings.maxPhotoDimensions = self.photoOutput.maxPhotoDimensions
+            // Foto "em pé" na orientação da sessão (vai como metadado, sem girar os pixels).
+            let angle = self.rotationAngle
+            if let c = self.photoOutput.connection(with: .video), c.isVideoRotationAngleSupported(angle) {
+                c.videoRotationAngle = angle
+            }
             self.lock.lock()
             self.inFlight[settings.uniqueID] = context
             self.lock.unlock()

@@ -100,6 +100,7 @@ final class AppModel: ObservableObject {
         guard angle != captureAngle else { return }
         captureAngle = angle
         camera.setRotation(angle)
+        recorder.setRotation(angle)
         stats = LiveStats()
     }
 
@@ -140,6 +141,7 @@ final class AppModel: ObservableObject {
         let angle = Self.angle(for: AppDelegate.currentInterfaceOrientation)
         captureAngle = angle
         camera.setRotation(angle)
+        recorder.setRotation(angle)
         camera.configure { ok in
             self.cameraReady = ok
             if ok {
@@ -183,7 +185,7 @@ final class AppModel: ObservableObject {
            frameIndex % 2 == 0 {
             return
         }
-        let obs = analyzer.analyze(pb, time: t)
+        let obs = analyzer.analyze(pb, rotationAngle: camera.rotationAngle, time: t)
         let d = engine.process(obs)
         let mode = captureMode
 

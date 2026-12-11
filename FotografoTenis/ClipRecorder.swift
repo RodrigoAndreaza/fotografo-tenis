@@ -48,6 +48,9 @@ final class ClipRecorder {
     private var pending: Pending?
     private var scores: [(t: Double, total: Double, motion: Double)] = []
 
+    /// Orientação da sessão (0, 90, 180, 270). Os quadros chegam na posição do sensor e
+    /// o vídeo recebe uma transformação para tocar em pé.
+    private var rotationAngle: CGFloat = 0
     private var preRoll: Double = 3.0
     private var postRoll: Double = 1.5
     private let segmentLength: Double = 1.0
@@ -68,6 +71,10 @@ final class ClipRecorder {
             self.preRoll = clipLength * 0.68
             self.postRoll = clipLength - self.preRoll
         }
+    }
+
+    func setRotation(_ angle: CGFloat) {
+        queue.async { self.rotationAngle = angle }
     }
 
     func setActive(_ a: Bool) {
@@ -151,6 +158,7 @@ final class ClipRecorder {
         if ow != w { settings[AVVideoScalingModeKey] = AVVideoScalingModeResizeAspect }
         let input = AVAssetWriterInput(mediaType: .video, outputSettings: settings)
         input.expectsMediaDataInRealTime = true
+        input.transform = Self.transform(for: rotationAngle, width: CGFloat(ow), height: CGFloat(oh))
         guard writer.canAdd(input) else { return }
         writer.add(input)
         guard writer.startWriting() else { return }
@@ -158,6 +166,16 @@ final class ClipRecorder {
         let seg = Segment(url: url, writer: writer, input: input, start: pts)
         segments.append(seg)
         current = seg
+    }
+
+    /// Transformação de exibição (igual à que o iPhone grava nos vídeos) para cada orientação.
+    static func transform(for angle: CGFloat, width w: CGFloat, height h: CGFloat) -> CGAffineTransform {
+        switch Int(angle) {
+        case 90: return CGAffineTransform(a: 0, b: 1, c: -1, d: 0, tx: h, ty: 0)
+        case 180: return CGAffineTransform(a: -1, b: 0, c: 0, d: -1, tx: w, ty: h)
+        case 270: return CGAffineTransform(a: 0, b: -1, c: 1, d: 0, tx: 0, ty: w)
+        default: return .identity
+        }
     }
 
     private func finish(_ s: Segment) {
@@ -258,7 +276,10 @@ final class ClipRecorder {
             guard e > s else { continue }
             do {
                 try track.insertTimeRange(CMTimeRange(start: s - part.start, end: e - part.start), of: vt, at: cursor)
-                if actualStart == nil { actualStart = s }
+                if actualStart == nil {
+                    actualStart = s
+                    if let t = try? await vt.load(.preferredTransform) { track.preferredTransform = t }
+                }
                 cursor = cursor + (e - s)
             } catch {
                 continue

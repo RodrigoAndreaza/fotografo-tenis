@@ -1,6 +1,7 @@
 import Vision
 import CoreVideo
 import CoreGraphics
+import ImageIO
 
 /// Roda o Vision em cada frame: pose do corpo (todo frame) e qualidade do rosto (1 a cada 3).
 final class FrameAnalyzer {
@@ -11,10 +12,20 @@ final class FrameAnalyzer {
     private var stableCount = 0
     private var lastCenter: CGPoint?
 
-    func analyze(_ pb: CVPixelBuffer, time: Double) -> FrameObservation {
+    /// O quadro chega na posição do sensor (paisagem); `rotationAngle` diz como girá-lo
+    /// para ficar em pé. O Vision devolve as coordenadas já na imagem em pé.
+    func analyze(_ pb: CVPixelBuffer, rotationAngle: CGFloat, time: Double) -> FrameObservation {
         frameCount += 1
-        let size = CGSize(width: CVPixelBufferGetWidth(pb), height: CVPixelBufferGetHeight(pb))
-        let handler = VNImageRequestHandler(cvPixelBuffer: pb, orientation: .up, options: [:])
+        let w = CGFloat(CVPixelBufferGetWidth(pb)), h = CGFloat(CVPixelBufferGetHeight(pb))
+        let orientation: CGImagePropertyOrientation
+        let size: CGSize
+        switch Int(rotationAngle) {
+        case 90: orientation = .right; size = CGSize(width: h, height: w)
+        case 180: orientation = .down; size = CGSize(width: w, height: h)
+        case 270: orientation = .left; size = CGSize(width: h, height: w)
+        default: orientation = .up; size = CGSize(width: w, height: h)
+        }
+        let handler = VNImageRequestHandler(cvPixelBuffer: pb, orientation: orientation, options: [:])
         let doFace = frameCount % 3 == 0
         var requests: [VNRequest] = [poseRequest]
         if doFace { requests.append(faceRequest) }
