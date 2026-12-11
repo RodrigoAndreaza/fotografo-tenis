@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Gera as imagens de compartilhamento (og.png, og-es.png, og-en.png) a partir de site/hero-frame.svg.
-Uso: python3 scripts/build_og.py site PASTA_COM_FONTES_POPPINS  (precisa de pillow e cairosvg)
+"""Gera as imagens de compartilhamento (og.png, og-es.png, og-en.png) a partir da primeira foto do carrossel (site/shot-9203.jpg).
+Uso: python3 scripts/build_og.py site PASTA_COM_FONTES_POPPINS  (precisa de pillow)
 """
-import sys, cairosvg, io
+import sys
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 site, fonts = sys.argv[1], sys.argv[2]
 W,H=1200,630
@@ -18,7 +18,7 @@ def grad():
     lime=Image.new('RGB',(W,H),(217,245,61))
     return Image.composite(lime,im,glow)
 base=grad()
-fr=Image.open(io.BytesIO(cairosvg.svg2png(url=f'{site}/hero-frame.svg',output_width=520))).convert('RGB')
+fr=Image.open(f'{site}/shot-9203.jpg').convert('RGB').resize((520,390),Image.LANCZOS)
 fw,fh=fr.size
 mask=Image.new('L',(fw,fh),0); ImageDraw.Draw(mask).rounded_rectangle((0,0,fw-1,fh-1),26,fill=255)
 fx,fy=640,(H-fh)//2

@@ -12,7 +12,10 @@ import pathlib
 BASE = "https://smashot.pages.dev"
 CONTACT = "rodrigo.andreaza@gmail.com"
 ROOT = pathlib.Path(__file__).resolve().parent.parent / "site"
-HERO_IMG = "/hero-frame.svg"   # troque por /hero-frame.jpg quando houver foto real do app
+# Fotos reais tiradas pelo Smashot, com o mapeamento do corpo desenhado por scripts/build_shots.py.
+# (arquivo, tipo do golpe). A primeira é a que carrega primeiro e vai para a imagem de compartilhamento.
+SHOTS = [("shot-9203.jpg", "fh"), ("shot-9182.jpg", "fh"), ("shot-9188.jpg", "sv"), ("shot-9176.jpg", "fh"),
+         ("shot-9199.jpg", "fh"), ("shot-9178.jpg", "fh"), ("shot-9185.jpg", "sv")]
 
 LANGS = {
 "pt": dict(
@@ -30,8 +33,11 @@ LANGS = {
     note="Tênis, beach tennis, padel, pickleball, ping-pong e mais",
     price_line="Grátis para começar · <b>R$ 49,90</b> uma vez só para liberar tudo · Sem mensalidade",
     trust=["Funciona sem internet", "Sem conta", "Sem anúncios", "Fotos só no seu iPhone"],
-    hud_live="AO VIVO", hud_hit="Golpe detectado · forehand", hud_count="12 fotos · 3 vídeos",
-    frame_alt="Visão da câmera do Smashot no instante do disparo: jogador no fundo da quadra fazendo um forehand, com o mapeamento do corpo por cima.",
+    hud_live="AO VIVO", hud_hit={"fh": "Golpe detectado · forehand", "sv": "Golpe detectado · saque"},
+    hud_count=("{n} foto", "{n} fotos"), hud_real="Foto real do app",
+    frame_alt={"fh": "Foto real do Smashot no instante do disparo: forehand no fundo da quadra, com o mapeamento do corpo por cima.",
+               "sv": "Foto real do Smashot no instante do disparo: saque, com o mapeamento do corpo por cima."},
+    car_label="Fotos reais tiradas pelo Smashot", car_dot="Ver foto {n}",
     steps_h="Três passos. Nenhum fotógrafo.",
     steps_p="Sem tripé com timer, sem pedir para o amigo, sem gravar o treino inteiro para tirar print depois.",
     steps=[("Apoie o iPhone", "No suporte, no alambrado, no banco ou ao lado da mesa, de onde dê para ver você jogando. Na vertical ou na horizontal."),
@@ -99,8 +105,11 @@ LANGS = {
     note="Tenis, pádel, beach tennis, pickleball, tenis de mesa y más",
     price_line="Gratis para empezar · <b>19,99 €</b> una sola vez para desbloquearlo todo · Sin suscripción",
     trust=["Funciona sin conexión", "Sin cuenta", "Sin anuncios", "Las fotos, solo en tu iPhone"],
-    hud_live="EN VIVO", hud_hit="Golpe detectado · drive", hud_count="12 fotos · 3 vídeos",
-    frame_alt="Vista de la cámara de Smashot en el instante del disparo: jugador al fondo de la pista haciendo un drive, con el mapa del cuerpo superpuesto.",
+    hud_live="EN VIVO", hud_hit={"fh": "Golpe detectado · drive", "sv": "Golpe detectado · saque"},
+    hud_count=("{n} foto", "{n} fotos"), hud_real="Foto real de la app",
+    frame_alt={"fh": "Foto real de Smashot en el instante del disparo: drive desde el fondo de la pista, con el mapa del cuerpo superpuesto.",
+               "sv": "Foto real de Smashot en el instante del disparo: saque, con el mapa del cuerpo superpuesto."},
+    car_label="Fotos reales hechas con Smashot", car_dot="Ver foto {n}",
     steps_h="Tres pasos. Ningún fotógrafo.",
     steps_p="Sin trípode con temporizador, sin pedírselo a un amigo, sin grabar todo el entrenamiento para hacer capturas después.",
     steps=[("Apoya el iPhone", "En un soporte, en la valla, en el banco o junto a la mesa, desde donde se te vea jugar. En vertical o en horizontal."),
@@ -168,8 +177,11 @@ LANGS = {
     note="Tennis, pickleball, padel, beach tennis, table tennis and more",
     price_line="Free to start · <b>$19.99</b> once to unlock everything · No subscription",
     trust=["Works offline", "No account", "No ads", "Photos stay on your iPhone"],
-    hud_live="LIVE", hud_hit="Shot detected · forehand", hud_count="12 photos · 3 videos",
-    frame_alt="Smashot's camera view at the moment it fires: a player at the baseline hitting a forehand, with the body tracking drawn on top.",
+    hud_live="LIVE", hud_hit={"fh": "Shot detected · forehand", "sv": "Shot detected · serve"},
+    hud_count=("{n} photo", "{n} photos"), hud_real="Real photo from the app",
+    frame_alt={"fh": "A real Smashot photo at the moment it fires: a forehand from the baseline, with the body tracking drawn on top.",
+               "sv": "A real Smashot photo at the moment it fires: a serve, with the body tracking drawn on top."},
+    car_label="Real photos taken with Smashot", car_dot="Show photo {n}",
     steps_h="Three steps. No photographer.",
     steps_p="No tripod with a timer, no asking a friend, no recording the whole practice to grab screenshots later.",
     steps=[("Prop up your iPhone", "On a stand, the fence, the bench or next to the table, anywhere it can see you play. Portrait or landscape."),
@@ -282,16 +294,15 @@ nav .wrap{display:flex;align-items:center;gap:22px;height:64px}
 .note b{color:#fff}
 /* quadro da câmera */
 .frame{position:relative;margin:0;border-radius:22px;overflow:hidden;aspect-ratio:4/3;background:#0c1d30;box-shadow:0 40px 90px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.08)}
-.frame img{display:block;width:100%;height:100%;object-fit:cover}
+.frame img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s}.frame img.on{opacity:1}.frame::after{content:"";position:absolute;inset:10px;z-index:2;pointer-events:none;border-radius:14px;background:linear-gradient(#fff,#fff) 0 0/26px 3px,linear-gradient(#fff,#fff) 0 0/3px 26px,linear-gradient(#fff,#fff) 100% 0/26px 3px,linear-gradient(#fff,#fff) 100% 0/3px 26px,linear-gradient(#fff,#fff) 0 100%/26px 3px,linear-gradient(#fff,#fff) 0 100%/3px 26px,linear-gradient(#fff,#fff) 100% 100%/26px 3px,linear-gradient(#fff,#fff) 100% 100%/3px 26px;background-repeat:no-repeat;opacity:0}.frame.take::after{animation:snap .5s ease-out}@keyframes snap{0%{opacity:.95;transform:scale(1.06)}60%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1)}}.frame.take .flash{animation:shot .45s ease-out}@keyframes shot{0%{opacity:.85}100%{opacity:0}}.frame.take .hud-hit{animation:pop .45s ease-out}@keyframes pop{0%{transform:scale(.8);opacity:0}60%{transform:scale(1.08);opacity:1}100%{transform:scale(1)}}.hud-real{bottom:14px;left:14px;color:#fff}.dots{display:flex;justify-content:center;gap:8px;margin-top:14px}.dots button{width:9px;height:9px;padding:0;border:0;border-radius:999px;background:rgba(255,255,255,.28);cursor:pointer;transition:width .25s,background .25s}.dots button[aria-current="true"]{width:26px;background:var(--lime)}
 .hud{position:absolute;z-index:2;font:600 12.5px Poppins,sans-serif;padding:6px 11px;border-radius:999px;background:rgba(10,27,51,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .hud-live{top:14px;left:14px;color:#fff;letter-spacing:.06em}
 .hud-live i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ff4d4d;margin-right:7px;animation:blink 1.4s infinite}
 .hud-hit{top:14px;right:14px;color:var(--lime);border:1px solid rgba(217,245,61,.5)}
 .hud-count{bottom:14px;right:14px;color:#fff}
-.flash{position:absolute;inset:0;background:#fff;opacity:0;animation:flash 4s infinite 1.2s;z-index:1;pointer-events:none}
-@keyframes flash{0%,92%,100%{opacity:0}94%{opacity:.45}}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;z-index:1;pointer-events:none}
 @keyframes blink{50%{opacity:.25}}
-@media (prefers-reduced-motion:reduce){.flash,.hud-live i{animation:none}}
+@media (prefers-reduced-motion:reduce){.frame.take .flash,.frame.take::after,.frame.take .hud-hit,.hud-live i{animation:none}.frame img{transition:none}}
 .trust{border-bottom:1px solid var(--line);background:#081628}
 .trust ul{list-style:none;margin:0;padding:16px 0;display:flex;flex-wrap:wrap;gap:10px 30px;justify-content:center;font-size:14.5px;color:var(--muted)}
 .trust li{display:flex;align-items:center;gap:8px}
@@ -432,6 +443,22 @@ def jsonld(key, L):
     return f'<script type="application/ld+json">{dump(app)}</script>\n<script type="application/ld+json">{dump(faq)}</script>'
 
 
+CAROUSEL_JS = r"""(function(){var f=document.querySelector('.frame');if(!f)return;
+var imgs=f.querySelectorAll('img'),dots=document.querySelectorAll('.dots button'),hit=f.querySelector('.hud-hit span'),
+cnt=f.querySelector('.hud-count'),i=0,taken=1,t=null,
+still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+function show(n,user){imgs[i].classList.remove('on');dots[i].removeAttribute('aria-current');
+i=(n+imgs.length)%imgs.length;imgs[i].classList.add('on');dots[i].setAttribute('aria-current','true');
+hit.textContent=imgs[i].dataset.hit;taken++;cnt.textContent=(taken==1?f.dataset.one:f.dataset.many).replace('{n}',taken);
+f.classList.remove('take');void f.offsetWidth;f.classList.add('take');if(user)restart();}
+function restart(){clearInterval(t);if(!still)t=setInterval(function(){show(i+1)},3400);}
+dots.forEach(function(d,k){d.addEventListener('click',function(){if(k!=i)show(k,true)})});
+var x0=null;f.addEventListener('pointerdown',function(e){x0=e.clientX});
+f.addEventListener('pointerup',function(e){if(x0===null)return;var dx=e.clientX-x0;x0=null;if(Math.abs(dx)>40)show(i+(dx<0?1:-1),true)});
+f.addEventListener('mouseenter',function(){clearInterval(t)});f.addEventListener('mouseleave',restart);
+document.addEventListener('visibilitychange',function(){document.hidden?clearInterval(t):restart()});
+restart();})();"""
+
 def page(key):
     L = LANGS[key]
     langs_nav = "".join(
@@ -450,6 +477,12 @@ def page(key):
     li = lambda items: "".join(f"<li>{CHECK}<span>{esc(t)}</span></li>" for t in items)
     faq = "".join(f"<details><summary>{esc(q)}</summary><p>{esc(a)}</p></details>" for q, a in L["faq"])
     mail = esc(mailto(L))
+    slides = "\n    ".join(
+        f'<img src="/{f}" alt="{esc(L["frame_alt"][k])}" width="1200" height="900" data-hit="{esc(L["hud_hit"][k])}"'
+        + (' class="on" fetchpriority="high"' if i == 0 else ' loading="lazy" decoding="async"') + ">"
+        for i, (f, k) in enumerate(SHOTS))
+    dots = "".join(f'<button type="button" aria-label="{esc(L["car_dot"].format(n=i))}"' + (' aria-current="true"' if i == 1 else "") + "></button>"
+                   for i in range(1, len(SHOTS) + 1))
     return f"""<!DOCTYPE html>
 <html lang="{L['code']}" data-l="{key}">
 <head>
@@ -475,7 +508,7 @@ def page(key):
 <meta name="twitter:image" content="{BASE}{L['og']}">
 <link rel="icon" href="/icon.png">
 <link rel="apple-touch-icon" href="/icon.png">
-<link rel="preload" as="image" href="{HERO_IMG}">
+<link rel="preload" as="image" href="/{SHOTS[0][0]}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -505,13 +538,17 @@ def page(key):
     </div>
     <p class="note">{esc(L['note'])}<br>{L['price_line']}</p>
   </div>
-  <figure class="frame">
-    <img src="{HERO_IMG}" alt="{esc(L['frame_alt'])}" width="800" height="600">
+  <div class="shots">
+  <figure class="frame" role="group" aria-roledescription="carousel" aria-label="{esc(L['car_label'])}" data-one="{esc(L['hud_count'][0])}" data-many="{esc(L['hud_count'][1])}">
+    {slides}
     <span class="hud hud-live"><i></i>{esc(L['hud_live'])}</span>
-    <span class="hud hud-hit">● {esc(L['hud_hit'])}</span>
-    <span class="hud hud-count">{esc(L['hud_count'])}</span>
+    <span class="hud hud-hit">● <span>{esc(L['hud_hit'][SHOTS[0][1]])}</span></span>
+    <span class="hud hud-real">{esc(L['hud_real'])}</span>
+    <span class="hud hud-count">{esc(L['hud_count'][0].format(n=1))}</span>
     <div class="flash"></div>
   </figure>
+  <div class="dots">{dots}</div>
+  </div>
 </div></header>
 
 <div class="trust"><div class="wrap"><ul>{trust}</ul></div></div>
@@ -574,6 +611,7 @@ def page(key):
   <span><a href="{L['privacy']}">{esc(L['privacy_word'])}</a> · <a href="mailto:{CONTACT}">{esc(L['contact'])}</a> · {" · ".join(f'<a href="{v["path"]}" hreflang="{v["code"]}">{esc(v["label"])}</a>' for v in LANGS.values())}</span>
 </div></footer>
 <script>{LANG_JS}</script>
+<script>{CAROUSEL_JS}</script>
 </body>
 </html>
 """
