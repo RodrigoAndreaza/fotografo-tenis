@@ -152,5 +152,27 @@ def create():
         print("Estado final:", r.json()["data"]["attributes"].get("state"))
 
 
+def verify():
+    aid = app_id()
+    iap = [i for i in existing(aid) if i["attributes"].get("productId") == PRODUCT_ID][0]["id"]
+    for l in pages(f"/v2/inAppPurchases/{iap}/inAppPurchaseLocalizations"):
+        a = l["attributes"]
+        print("Texto", a["locale"], "|", a["name"], "|", a["description"], "|", a.get("state"))
+    r = call("GET", f"/v1/inAppPurchasePriceSchedules/{iap}/manualPrices",
+             params={"include": "inAppPurchasePricePoint,territory", "limit": 50})
+    if r.ok:
+        pts = {x["id"]: x for x in r.json().get("included", []) if x["type"] == "inAppPurchasePricePoints"}
+        for m in r.json()["data"]:
+            pp = pts.get(m["relationships"]["inAppPurchasePricePoint"]["data"]["id"], {})
+            t = m["relationships"]["territory"]["data"]["id"]
+            print("Preço manual", t, pp.get("attributes", {}).get("customerPrice"), "| início", m["attributes"].get("startDate"))
+    r = call("GET", f"/v1/inAppPurchasePriceSchedules/{iap}/baseTerritory")
+    if r.ok:
+        print("País base:", r.json()["data"]["id"])
+    r = call("GET", f"/v2/inAppPurchases/{iap}/appStoreReviewScreenshot")
+    print("Captura para a revisão:", "sim" if r.ok and r.json().get("data") else "falta")
+    print("Estado:", call("GET", f"/v2/inAppPurchases/{iap}").json()["data"]["attributes"].get("state"))
+
+
 if __name__ == "__main__":
-    {"probe": probe, "create": create}[sys.argv[1]]()
+    {"probe": probe, "create": create, "verify": verify}[sys.argv[1]]()
