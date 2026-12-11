@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Desenha o mapeamento do corpo (como o app desenha no instante do disparo) sobre as fotos reais do carrossel.
+"""Prepara as fotos reais do carrossel (limpas) e o mapeamento do corpo que o site desenha por cima.
 Uso:
   python3 scripts/build_shots.py detect PASTA_DAS_FOTOS 9203 ...   (precisa de mediapipe e do modelo pose_landmarker_heavy.task)
   python3 scripts/build_shots.py render PASTA_DAS_FOTOS site 9203 9188 9199 9185
 As posições das articulações ficam em scripts/shots-poses.json (as da 9203 e da 9176 foram ajustadas à mão).
+O mapeamento sai em scripts/shots-overlay.json (coordenadas da foto de 1200x900).
 As fotos originais não vão para o repositório; a saída sai sem metadados (sem EXIF nem localização).
 """
 import json, sys, glob, os
@@ -20,6 +21,7 @@ CFG = {
 }
 SRC = '.'
 POSES = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'shots-poses.json')
+GEO = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'shots-overlay.json')
 def load(n): return ImageOps.exif_transpose(Image.open(glob.glob(os.path.join(SRC, '*IMG_'+n+'.*'))[0])).convert('RGB')
 def detect(im, box):
     import numpy as np, mediapipe as mp
@@ -39,33 +41,28 @@ BONES = [('ls','rs'),('ls','le'),('le','lw'),('rs','re'),('re','rw'),('ls','lh')
 YEL = (255,214,10)
 OW, OH = 1200, 900
 
-def render(n, p, out_path):
+def geometry(n, p):
+    """Mapeamento em coordenadas da foto de saída (1200x900): caixa do corpo, ossos e articulações."""
+    X0,Y0,X1,Y1 = CFG[n]['out']; S = OW/(X1-X0)
+    P = {k: ((p[v][0]-X0)*S, (p[v][1]-Y0)*S) for k,v in J.items()}
+    P['neck'] = ((P['ls'][0]+P['rs'][0])/2, (P['ls'][1]+P['rs'][1])/2)
+    xs=[q[0] for q in P.values()]; ys=[q[1] for q in P.values()]; pad=0.12*(max(ys)-min(ys))
+    box = [min(xs)-pad*1.4, min(ys)-pad*1.8, max(xs)+pad*1.4, max(ys)+pad*0.6]
+    r = lambda v: round(v, 1)
+    return dict(box=[r(v) for v in box],
+                bones=[[r(P[a][0]), r(P[a][1]), r(P[b][0]), r(P[b][1])] for a,b in BONES],
+                joints=[[r(x), r(y)] for x,y in P.values()])
+
+def render(n, out_path):
+    """Foto limpa: só o recorte, o tamanho e um leve ajuste de cor. O mapeamento é desenhado pelo site por cima."""
     c = CFG[n]; im = load(n)
     for b in c.get('blur', []):
         reg = im.crop(b).filter(ImageFilter.GaussianBlur(28))
         m = Image.new('L', reg.size, 0); ImageDraw.Draw(m).ellipse([0,0,reg.width,reg.height], fill=255)
         im.paste(reg, b[:2], m.filter(ImageFilter.GaussianBlur(12)))
-    X0,Y0,X1,Y1 = c['out']; S = OW/(X1-X0)
     im = im.crop(c['out']).resize((OW,OH), Image.LANCZOS)
     im = ImageEnhance.Color(ImageEnhance.Contrast(im).enhance(1.06)).enhance(1.08)
-    P = {k: ((p[v][0]-X0)*S, (p[v][1]-Y0)*S) for k,v in J.items()}
-    P['neck'] = ((P['ls'][0]+P['rs'][0])/2, (P['ls'][1]+P['rs'][1])/2)
-    lw = max(4, round(OW/240))
-    ov = Image.new('RGBA', (OW,OH)); d = ImageDraw.Draw(ov)
-    for k in (1,2):
-        d.line([(OW*k/3,0),(OW*k/3,OH)], fill=(255,255,255,64), width=2)
-        d.line([(0,OH*k/3),(OW,OH*k/3)], fill=(255,255,255,64), width=2)
-    xs=[q[0] for q in P.values()]; ys=[q[1] for q in P.values()]; pad=0.12*(max(ys)-min(ys))
-    d.rectangle((min(xs)-pad*1.4, min(ys)-pad*1.8, max(xs)+pad*1.4, max(ys)+pad*0.6), outline=YEL+(178,), width=3)
-    g = Image.new('RGBA', (OW,OH)); gd = ImageDraw.Draw(g)
-    for a,b in BONES: gd.line([P[a],P[b]], fill=YEL+(140,), width=lw*3)
-    g = g.filter(ImageFilter.GaussianBlur(lw*1.5))
-    sk = Image.new('RGBA', (OW,OH)); sd = ImageDraw.Draw(sk)
-    for a,b in BONES: sd.line([P[a],P[b]], fill=YEL+(205,), width=lw)
-    r = lw+2
-    for x,y in P.values(): sd.ellipse([x-r,y-r,x+r,y+r], fill=YEL+(110,), outline=YEL+(240,), width=max(2,lw//2))
-    base = Image.alpha_composite(Image.alpha_composite(Image.alpha_composite(im.convert('RGBA'), ov), g), sk)
-    base.convert('RGB').save(out_path, 'JPEG', quality=80, optimize=True, progressive=True)
+    im.save(out_path, 'JPEG', quality=80, optimize=True, progressive=True)
 
 if __name__ == '__main__':
     cmd, SRC = sys.argv[1], sys.argv[2]
@@ -77,5 +74,7 @@ if __name__ == '__main__':
         json.dump(poses, open(POSES,'w'))
     else:
         outdir = sys.argv[3]
+        geo = json.load(open(GEO)) if os.path.exists(GEO) else {}
         for n in sys.argv[4:]:
-            render(n, poses[n], os.path.join(outdir, f'shot-{n}.jpg')); print('ok', n)
+            render(n, os.path.join(outdir, f'shot-{n}.jpg')); geo[n] = geometry(n, poses[n]); print('ok', n)
+        json.dump(geo, open(GEO,'w'), separators=(',',':'))
