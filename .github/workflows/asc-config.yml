@@ -1,0 +1,28 @@
+name: Configurar App Store Connect
+
+# Roda quando este branch recebe um push. O modo (probe ou create) fica em scripts/asc_mode.txt.
+on:
+  push:
+    branches: [asc-config]
+    paths: ['scripts/**', '.github/workflows/asc-config.yml']
+
+jobs:
+  asc:
+    runs-on: ubuntu-latest
+    env:
+      KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Gravar chave da API
+        env:
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/keys"
+          printf '%s\n' "$ASC_PRIVATE_KEY" > "$RUNNER_TEMP/keys/key.p8"
+          echo "KEY_PATH=$RUNNER_TEMP/keys/key.p8" >> "$GITHUB_ENV"
+      - run: python3 -m pip install --quiet "pyjwt[crypto]" requests
+      - run: python3 scripts/asc_iap.py "$(cat scripts/asc_mode.txt)"
+      - name: Apagar chave
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/keys"

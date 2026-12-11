@@ -1,0 +1,156 @@
+"""Configura a compra única do Smashot no App Store Connect pela API.
+
+Uso: python3 scripts/asc_iap.py probe|create
+Não imprime chaves nem dados da conta: o repositório é público e os logs também.
+"""
+import os, sys, time, json
+import jwt, requests
+
+BUNDLE = "com.rodrigoandreaza.smashot"
+PRODUCT_ID = "com.rodrigoandreaza.smashot.acesso"
+REF_NAME = "Smashot acesso completo"
+PRICES = {"USA": "19.99", "BRA": "49.9", "ESP": "19.99"}
+LOCS = {
+    "pt-BR": ("Smashot Completo", "Fotos sem limite por sessão, para sempre."),
+    "es-ES": ("Smashot Completo", "Fotos sin límite por sesión, para siempre."),
+    "en-US": ("Smashot Full Access", "Unlimited photos per session, forever."),
+}
+API = "https://api.appstoreconnect.apple.com"
+
+
+def token():
+    key = open(os.environ["KEY_PATH"]).read()
+    now = int(time.time())
+    return jwt.encode({"iss": os.environ["ISSUER_ID"].strip(), "iat": now, "exp": now + 1100,
+                       "aud": "appstoreconnect-v1"}, key, algorithm="ES256",
+                      headers={"kid": os.environ["KEY_ID"].strip(), "typ": "JWT"})
+
+
+S = requests.Session()
+S.headers["Authorization"] = f"Bearer {token()}"
+
+
+def call(method, path, **kw):
+    r = S.request(method, API + path, **kw)
+    if not r.ok:
+        errs = [(e.get("code"), e.get("title"), e.get("detail")) for e in r.json().get("errors", [])] if r.content else []
+        print(f"  {method} {path.split('?')[0]} -> {r.status_code} {errs}")
+    return r
+
+
+def app_id():
+    r = call("GET", "/v1/apps", params={"filter[bundleId]": BUNDLE})
+    r.raise_for_status()
+    return r.json()["data"][0]["id"]
+
+
+def existing(aid):
+    r = call("GET", f"/v1/apps/{aid}/inAppPurchasesV2", params={"limit": 200})
+    iaps = r.json().get("data", []) if r.ok else []
+    print("Compras dentro do app já cadastradas:", len(iaps))
+    for i in iaps:
+        a = i["attributes"]
+        print("  -", a.get("productId"), a.get("inAppPurchaseType"), a.get("state"), "|", a.get("name"))
+    r = call("GET", f"/v1/apps/{aid}/subscriptionGroups", params={"limit": 50, "include": "subscriptions"})
+    if r.ok:
+        groups = r.json().get("data", [])
+        print("Grupos de assinatura:", len(groups))
+        for g in groups:
+            print("  - grupo:", g["attributes"].get("referenceName"))
+        for s in r.json().get("included", []):
+            a = s["attributes"]
+            print("    assinatura:", a.get("productId"), a.get("state"), a.get("subscriptionPeriod"))
+    return iaps
+
+
+def probe():
+    aid = app_id()
+    print("App encontrado pelo bundle", BUNDLE)
+    existing(aid)
+    r = call("GET", "/v1/users", params={"limit": 1})
+    print("Chave com papel de Admin:", "sim" if r.ok else f"não ({r.status_code})")
+    r = call("GET", f"/v1/apps/{aid}/appStoreVersions", params={"limit": 5})
+    if r.ok:
+        for v in r.json()["data"]:
+            a = v["attributes"]
+            print("Versão na loja:", a.get("versionString"), a.get("appStoreState") or a.get("appVersionState"))
+    for terr, price in PRICES.items():
+        r = call("GET", f"/v1/apps/{aid}/appPricePoints", params={"filter[territory]": terr, "limit": 8000})
+        if r.ok:
+            vals = [p["attributes"]["customerPrice"] for p in r.json()["data"]]
+            near = sorted(vals, key=lambda x: abs(float(x) - float(price)))[:4]
+            print(f"Faixas de preço {terr} perto de {price}:", near, "| exata:", price in vals or f"{float(price):.2f}" in vals)
+
+
+def find_price_point(iap, terr, price):
+    url = f"/v2/inAppPurchases/{iap}/pricePoints"
+    params = {"filter[territory]": terr, "limit": 8000, "include": "territory"}
+    r = call("GET", url, params=params)
+    r.raise_for_status()
+    for p in r.json()["data"]:
+        if float(p["attributes"]["customerPrice"]) == float(price):
+            return p["id"]
+    raise SystemExit(f"Sem faixa {price} em {terr}")
+
+
+def create():
+    aid = app_id()
+    iaps = existing(aid)
+    match = [i for i in iaps if i["attributes"].get("productId") == PRODUCT_ID]
+    if match:
+        iap = match[0]["id"]
+        print("Compra já existe; só completo o que faltar.")
+    else:
+        body = {"data": {"type": "inAppPurchases", "attributes": {
+            "name": REF_NAME, "productId": PRODUCT_ID, "inAppPurchaseType": "NON_CONSUMABLE",
+            "reviewNote": "Unlocks unlimited photos per session. Free users keep 5 photos per session."},
+            "relationships": {"app": {"data": {"type": "apps", "id": aid}}}}}
+        r = call("POST", "/v2/inAppPurchases", json=body)
+        r.raise_for_status()
+        iap = r.json()["data"]["id"]
+        print("Compra criada:", PRODUCT_ID)
+
+    r = call("GET", f"/v2/inAppPurchases/{iap}/inAppPurchaseLocalizations", params={"limit": 50})
+    have = {l["attributes"]["locale"] for l in r.json().get("data", [])} if r.ok else set()
+    for loc, (name, desc) in LOCS.items():
+        if loc in have:
+            continue
+        r = call("POST", "/v1/inAppPurchaseLocalizations", json={"data": {"type": "inAppPurchaseLocalizations",
+                 "attributes": {"locale": loc, "name": name, "description": desc},
+                 "relationships": {"inAppPurchaseV2": {"data": {"type": "inAppPurchases", "id": iap}}}}})
+        print("Texto", loc, "ok" if r.ok else "falhou")
+
+    pp = {t: find_price_point(iap, t, p) for t, p in PRICES.items()}
+    included, manual = [], []
+    for n, (t, pid) in enumerate(pp.items()):
+        ref = f"${{price{n}}}"
+        manual.append({"type": "inAppPurchasePrices", "id": ref})
+        included.append({"type": "inAppPurchasePrices", "id": ref, "attributes": {"startDate": None},
+                         "relationships": {"inAppPurchasePricePoint": {"data": {"type": "inAppPurchasePricePoints", "id": pid}}}})
+    r = call("POST", "/v1/inAppPurchasePriceSchedules", json={"data": {"type": "inAppPurchasePriceSchedules",
+             "relationships": {"inAppPurchase": {"data": {"type": "inAppPurchases", "id": iap}},
+                               "baseTerritory": {"data": {"type": "territories", "id": "USA"}},
+                               "manualPrices": {"data": manual}}}, "included": included})
+    print("Preços (EUA base, BR e ES fixos, demais pela Apple):", "ok" if r.ok else "falhou")
+
+    terrs = []
+    url = "/v1/territories?limit=200"
+    while url:
+        r = call("GET", url)
+        r.raise_for_status()
+        terrs += [t["id"] for t in r.json()["data"]]
+        nxt = r.json().get("links", {}).get("next")
+        url = nxt.replace(API, "") if nxt else None
+    r = call("POST", "/v1/inAppPurchaseAvailabilities", json={"data": {"type": "inAppPurchaseAvailabilities",
+             "attributes": {"availableInNewTerritories": True},
+             "relationships": {"inAppPurchase": {"data": {"type": "inAppPurchases", "id": iap}},
+                               "availableTerritories": {"data": [{"type": "territories", "id": t} for t in terrs]}}}})
+    print("Disponível em", len(terrs), "países:", "ok" if r.ok else "falhou")
+
+    r = call("GET", f"/v2/inAppPurchases/{iap}")
+    if r.ok:
+        print("Estado final:", r.json()["data"]["attributes"].get("state"))
+
+
+if __name__ == "__main__":
+    {"probe": probe, "create": create}[sys.argv[1]]()
