@@ -3,7 +3,14 @@ name: Build IPA
 on:
   push:
     branches: [main]
-    paths-ignore: ['site/**', 'docs/**']
+    paths-ignore:
+      - 'site/**'
+      - 'docs/**'
+      - 'scripts/build_site.py'
+      - 'scripts/build_shots.py'
+      - 'scripts/build_og.py'
+      - 'scripts/shots-overlay.json'
+      - 'scripts/shots-poses.json'
   workflow_dispatch:
 
 permissions:
