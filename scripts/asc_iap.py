@@ -174,5 +174,42 @@ def verify():
     print("Estado:", call("GET", f"/v2/inAppPurchases/{iap}").json()["data"]["attributes"].get("state"))
 
 
+def screenshot():
+    import hashlib
+    path = os.path.join(os.path.dirname(__file__), "review", "tela-de-venda.png")
+    data = open(path, "rb").read()
+    aid = app_id()
+    iap = [i for i in existing(aid) if i["attributes"].get("productId") == PRODUCT_ID][0]["id"]
+    r = call("GET", f"/v2/inAppPurchases/{iap}/appStoreReviewScreenshot")
+    if r.ok and r.json().get("data"):
+        old = r.json()["data"]["id"]
+        call("DELETE", f"/v1/inAppPurchaseAppStoreReviewScreenshots/{old}")
+        print("Captura anterior substituída")
+    r = call("POST", "/v1/inAppPurchaseAppStoreReviewScreenshots", json={"data": {
+        "type": "inAppPurchaseAppStoreReviewScreenshots",
+        "attributes": {"fileName": "tela-de-venda.png", "fileSize": len(data)},
+        "relationships": {"inAppPurchaseV2": {"data": {"type": "inAppPurchases", "id": iap}}}}})
+    r.raise_for_status()
+    shot = r.json()["data"]
+    for op in shot["attributes"]["uploadOperations"]:
+        chunk = data[op["offset"]:op["offset"] + op["length"]]
+        headers = {h["name"]: h["value"] for h in op.get("requestHeaders", [])}
+        u = requests.request(op["method"], op["url"], headers=headers, data=chunk)
+        print("Parte enviada:", u.status_code)
+        u.raise_for_status()
+    r = call("PATCH", f"/v1/inAppPurchaseAppStoreReviewScreenshots/{shot['id']}", json={"data": {
+        "type": "inAppPurchaseAppStoreReviewScreenshots", "id": shot["id"],
+        "attributes": {"uploaded": True, "sourceFileChecksum": hashlib.md5(data).hexdigest()}}})
+    print("Captura confirmada:", "ok" if r.ok else "falhou")
+    for _ in range(10):
+        time.sleep(6)
+        r = call("GET", f"/v1/inAppPurchaseAppStoreReviewScreenshots/{shot['id']}")
+        st = r.json()["data"]["attributes"].get("assetDeliveryState", {}) if r.ok else {}
+        if st.get("state") in ("COMPLETE", "FAILED"):
+            break
+    print("Processamento da captura:", st.get("state"), st.get("errors") or "")
+    verify()
+
+
 if __name__ == "__main__":
-    {"probe": probe, "create": create, "verify": verify}[sys.argv[1]]()
+    {"probe": probe, "create": create, "verify": verify, "screenshot": screenshot}[sys.argv[1]]()
