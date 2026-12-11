@@ -1,33 +1,33 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
-  <url><loc>https://smashot.pages.dev/</loc>
-    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://smashot.pages.dev/"/>
-    <xhtml:link rel="alternate" hreflang="es-ES" href="https://smashot.pages.dev/es/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://smashot.pages.dev/en/"/>
+  <url><loc>https://smashotapp.com/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://smashotapp.com/"/>
+    <xhtml:link rel="alternate" hreflang="es-ES" href="https://smashotapp.com/es/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://smashotapp.com/en/"/>
   </url>
-  <url><loc>https://smashot.pages.dev/es/</loc>
-    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://smashot.pages.dev/"/>
-    <xhtml:link rel="alternate" hreflang="es-ES" href="https://smashot.pages.dev/es/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://smashot.pages.dev/en/"/>
+  <url><loc>https://smashotapp.com/es/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://smashotapp.com/"/>
+    <xhtml:link rel="alternate" hreflang="es-ES" href="https://smashotapp.com/es/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://smashotapp.com/en/"/>
   </url>
-  <url><loc>https://smashot.pages.dev/en/</loc>
-    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://smashot.pages.dev/"/>
-    <xhtml:link rel="alternate" hreflang="es-ES" href="https://smashot.pages.dev/es/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://smashot.pages.dev/en/"/>
+  <url><loc>https://smashotapp.com/en/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://smashotapp.com/"/>
+    <xhtml:link rel="alternate" hreflang="es-ES" href="https://smashotapp.com/es/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://smashotapp.com/en/"/>
   </url>
-  <url><loc>https://smashot.pages.dev/privacidade</loc>
-    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://smashot.pages.dev/privacidade"/>
-    <xhtml:link rel="alternate" hreflang="es-ES" href="https://smashot.pages.dev/es/privacidad"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://smashot.pages.dev/en/privacy"/>
+  <url><loc>https://smashotapp.com/privacidade</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://smashotapp.com/privacidade"/>
+    <xhtml:link rel="alternate" hreflang="es-ES" href="https://smashotapp.com/es/privacidad"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://smashotapp.com/en/privacy"/>
   </url>
-  <url><loc>https://smashot.pages.dev/es/privacidad</loc>
-    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://smashot.pages.dev/privacidade"/>
-    <xhtml:link rel="alternate" hreflang="es-ES" href="https://smashot.pages.dev/es/privacidad"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://smashot.pages.dev/en/privacy"/>
+  <url><loc>https://smashotapp.com/es/privacidad</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://smashotapp.com/privacidade"/>
+    <xhtml:link rel="alternate" hreflang="es-ES" href="https://smashotapp.com/es/privacidad"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://smashotapp.com/en/privacy"/>
   </url>
-  <url><loc>https://smashot.pages.dev/en/privacy</loc>
-    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://smashot.pages.dev/privacidade"/>
-    <xhtml:link rel="alternate" hreflang="es-ES" href="https://smashot.pages.dev/es/privacidad"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://smashot.pages.dev/en/privacy"/>
+  <url><loc>https://smashotapp.com/en/privacy</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://smashotapp.com/privacidade"/>
+    <xhtml:link rel="alternate" hreflang="es-ES" href="https://smashotapp.com/es/privacidad"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://smashotapp.com/en/privacy"/>
   </url>
 </urlset>
