@@ -5,8 +5,8 @@ import StoreKit
 /// Sem a compra, cada sessão guarda até `freeLimit` fotos (ou clipes, no modo só vídeo).
 @MainActor
 final class Purchases: ObservableObject {
-    static let productID = "com.rodrigoandreaza.smashot.acesso"
-    static let freeLimit = 5
+    nonisolated static let productID = "com.rodrigoandreaza.smashot.acesso"
+    nonisolated static let freeLimit = 5
 
     @Published private(set) var unlocked: Bool
     @Published private(set) var product: Product?
