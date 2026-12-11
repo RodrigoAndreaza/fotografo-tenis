@@ -14,8 +14,8 @@ CONTACT = "rodrigo.andreaza@gmail.com"
 ROOT = pathlib.Path(__file__).resolve().parent.parent / "site"
 # Fotos reais tiradas pelo Smashot, com o mapeamento do corpo desenhado por scripts/build_shots.py.
 # (arquivo, tipo do golpe). A primeira é a que carrega primeiro e vai para a imagem de compartilhamento.
-SHOTS = [("shot-9203.jpg", "fh"), ("shot-9182.jpg", "fh"), ("shot-9188.jpg", "sv"), ("shot-9176.jpg", "fh"),
-         ("shot-9199.jpg", "fh"), ("shot-9178.jpg", "fh"), ("shot-9185.jpg", "sv")]
+SHOTS = [("shot-9203.jpg", "bh"), ("shot-9182.jpg", "fh"), ("shot-9188.jpg", "sv"), ("shot-9176.jpg", "fh"),
+         ("shot-9199.jpg", "bh"), ("shot-9178.jpg", "fh"), ("shot-9185.jpg", "sv")]
 
 LANGS = {
 "pt": dict(
@@ -33,9 +33,10 @@ LANGS = {
     note="Tênis, beach tennis, padel, pickleball, ping-pong e mais",
     price_line="Grátis para começar · <b>R$ 49,90</b> uma vez só para liberar tudo · Sem mensalidade",
     trust=["Funciona sem internet", "Sem conta", "Sem anúncios", "Fotos só no seu iPhone"],
-    hud_live="AO VIVO", hud_hit={"fh": "Golpe detectado · forehand", "sv": "Golpe detectado · saque"},
+    hud_live="AO VIVO", hud_hit={"fh": "Golpe detectado · forehand", "bh": "Golpe detectado · backhand", "sv": "Golpe detectado · saque"},
     hud_count=("{n} foto", "{n} fotos"), hud_real="Foto real do app",
     frame_alt={"fh": "Foto real do Smashot no instante do disparo: forehand no fundo da quadra, com o mapeamento do corpo por cima.",
+               "bh": "Foto real do Smashot no instante do disparo: backhand no fundo da quadra, com o mapeamento do corpo por cima.",
                "sv": "Foto real do Smashot no instante do disparo: saque, com o mapeamento do corpo por cima."},
     car_label="Fotos reais tiradas pelo Smashot", car_dot="Ver foto {n}",
     steps_h="Três passos. Nenhum fotógrafo.",
@@ -105,9 +106,10 @@ LANGS = {
     note="Tenis, pádel, beach tennis, pickleball, tenis de mesa y más",
     price_line="Gratis para empezar · <b>19,99 €</b> una sola vez para desbloquearlo todo · Sin suscripción",
     trust=["Funciona sin conexión", "Sin cuenta", "Sin anuncios", "Las fotos, solo en tu iPhone"],
-    hud_live="EN VIVO", hud_hit={"fh": "Golpe detectado · drive", "sv": "Golpe detectado · saque"},
+    hud_live="EN VIVO", hud_hit={"fh": "Golpe detectado · drive", "bh": "Golpe detectado · revés", "sv": "Golpe detectado · saque"},
     hud_count=("{n} foto", "{n} fotos"), hud_real="Foto real de la app",
     frame_alt={"fh": "Foto real de Smashot en el instante del disparo: drive desde el fondo de la pista, con el mapa del cuerpo superpuesto.",
+               "bh": "Foto real de Smashot en el instante del disparo: revés desde el fondo de la pista, con el mapa del cuerpo superpuesto.",
                "sv": "Foto real de Smashot en el instante del disparo: saque, con el mapa del cuerpo superpuesto."},
     car_label="Fotos reales hechas con Smashot", car_dot="Ver foto {n}",
     steps_h="Tres pasos. Ningún fotógrafo.",
@@ -177,9 +179,10 @@ LANGS = {
     note="Tennis, pickleball, padel, beach tennis, table tennis and more",
     price_line="Free to start · <b>$19.99</b> once to unlock everything · No subscription",
     trust=["Works offline", "No account", "No ads", "Photos stay on your iPhone"],
-    hud_live="LIVE", hud_hit={"fh": "Shot detected · forehand", "sv": "Shot detected · serve"},
+    hud_live="LIVE", hud_hit={"fh": "Shot detected · forehand", "bh": "Shot detected · backhand", "sv": "Shot detected · serve"},
     hud_count=("{n} photo", "{n} photos"), hud_real="Real photo from the app",
     frame_alt={"fh": "A real Smashot photo at the moment it fires: a forehand from the baseline, with the body tracking drawn on top.",
+               "bh": "A real Smashot photo at the moment it fires: a backhand from the baseline, with the body tracking drawn on top.",
                "sv": "A real Smashot photo at the moment it fires: a serve, with the body tracking drawn on top."},
     car_label="Real photos taken with Smashot", car_dot="Show photo {n}",
     steps_h="Three steps. No photographer.",
