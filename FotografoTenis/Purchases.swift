@@ -52,7 +52,7 @@ final class Purchases: ObservableObject {
     func buy() async {
         if product == nil { await load() }
         guard let product else {
-            errorMessage = "A loja não respondeu. Tente de novo em instantes."
+            errorMessage = String(localized: "A loja não respondeu. Tente de novo em instantes.")
             return
         }
         busy = true
@@ -64,17 +64,17 @@ final class Purchases: ObservableObject {
                     await t.finish()
                     setUnlocked(true)
                 } else {
-                    errorMessage = "Não foi possível confirmar a compra."
+                    errorMessage = String(localized: "Não foi possível confirmar a compra.")
                 }
             case .pending:
-                errorMessage = "A compra está aguardando aprovação."
+                errorMessage = String(localized: "A compra está aguardando aprovação.")
             case .userCancelled:
                 break
             @unknown default:
                 break
             }
         } catch {
-            errorMessage = "A compra não foi concluída. Tente de novo."
+            errorMessage = String(localized: "A compra não foi concluída. Tente de novo.")
         }
     }
 
@@ -83,7 +83,7 @@ final class Purchases: ObservableObject {
         defer { busy = false }
         do { try await AppStore.sync() } catch { }
         await refresh()
-        if !unlocked { errorMessage = "Nenhuma compra encontrada para este ID Apple." }
+        if !unlocked { errorMessage = String(localized: "Nenhuma compra encontrada para este ID Apple.") }
     }
 
     private func setUnlocked(_ v: Bool) {

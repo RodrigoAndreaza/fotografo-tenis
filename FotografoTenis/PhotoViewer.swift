@@ -152,6 +152,18 @@ struct PhotoPagerView: View {
         .onChange(of: selection) { _, _ in message = nil }
     }
 
+    /// "Vídeo · Golpe" ou só "Golpe", já na língua do aparelho.
+    private func kindLabel(_ r: PhotoRecord) -> String {
+        r.isVideo ? String(localized: "Vídeo") + " · " + r.category.label : r.category.label
+    }
+
+    /// Hora e resolução (quando houver), separadas por " · ".
+    private func detailLabel(_ r: PhotoRecord) -> String {
+        let time = r.date.formatted(date: .omitted, time: .shortened)
+        guard let res = r.resolutionLabel else { return time }
+        return time + " · " + res
+    }
+
     @ViewBuilder
     private func chrome(_ r: PhotoRecord) -> some View {
         VStack {
@@ -160,8 +172,8 @@ struct PhotoPagerView: View {
                     Image(systemName: "chevron.left").font(.title3.bold()).frame(width: 44, height: 44)
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(currentIndex + 1) de \(items.count) · \(r.isVideo ? "Vídeo · " : "")\(r.category.label)").font(.subheadline.bold())
-                    Text("Nota \(Int(r.score * 100)) · \(r.date.formatted(date: .omitted, time: .shortened))\(r.resolutionLabel.map { " · " + $0 } ?? "")")
+                    Text("\(currentIndex + 1) de \(items.count) · \(kindLabel(r))").font(.subheadline.bold())
+                    Text("Nota \(Int(r.score * 100)) · \(detailLabel(r))")
                         .font(.caption).foregroundStyle(.white.opacity(0.7))
                 }
                 Spacer()
@@ -186,14 +198,14 @@ struct PhotoPagerView: View {
                 Spacer()
                 if r.isVideo {
                     Button { slowMotion.toggle() } label: {
-                        Label(slowMotion ? "Velocidade normal" : "Câmera lenta",
+                        Label(slowMotion ? String(localized: "Velocidade normal") : String(localized: "Câmera lenta"),
                               systemImage: slowMotion ? "hare" : "tortoise")
                     }
                     .buttonStyle(.bordered)
                     Button {
-                        message = "Salvando…"
+                        message = String(localized: "Salvando…")
                         store.exportVideo(r) { ok in
-                            message = ok ? "Vídeo salvo na galeria ✓" : "Não foi possível salvar (permita acesso às Fotos)."
+                            message = ok ? String(localized: "Vídeo salvo na galeria ✓") : String(localized: "Não foi possível salvar (permita acesso às Fotos).")
                         }
                     } label: {
                         Label("Salvar vídeo", systemImage: "square.and.arrow.down")
@@ -201,9 +213,9 @@ struct PhotoPagerView: View {
                     .buttonStyle(.borderedProminent)
                 } else {
                     Button {
-                        message = "Salvando…"
+                        message = String(localized: "Salvando…")
                         store.exportToPhotos(r, cropped: false) { ok in
-                            message = ok ? "Original salva na galeria ✓" : "Não foi possível salvar (permita acesso às Fotos)."
+                            message = ok ? String(localized: "Original salva na galeria ✓") : String(localized: "Não foi possível salvar (permita acesso às Fotos).")
                         }
                     } label: {
                         Label("Salvar original", systemImage: "square.and.arrow.down")

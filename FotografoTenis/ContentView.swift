@@ -161,12 +161,12 @@ struct ContentView: View {
     }
 
     private var statusText: String {
-        if !model.armed { return "Pronto" }
-        if model.settings.calibrationMode { return "Calibração\n\(model.simulatedShots) disparos" }
+        if !model.armed { return String(localized: "Pronto") }
+        if model.settings.calibrationMode { return String(localized: "Calibração\n\(model.simulatedShots) disparos") }
         switch model.captureMode {
-        case .fotos: return "Fotografando\n\(model.sessionShots) disparos"
-        case .videos: return "Filmando\n\(model.sessionClips) clipes"
-        case .ambos: return "Fotos e vídeos\n\(model.sessionShots) disparos · \(model.sessionClips) clipes"
+        case .fotos: return String(localized: "Fotografando\n\(model.sessionShots) disparos")
+        case .videos: return String(localized: "Filmando\n\(model.sessionClips) clipes")
+        case .ambos: return String(localized: "Fotos e vídeos\n\(model.sessionShots) disparos · \(model.sessionClips) clipes")
         }
     }
 }
@@ -186,7 +186,7 @@ struct ModeSelector: View {
         .background(.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 12))
     }
 
-    private func item(_ m: CaptureMode, icon: String, label: String) -> some View {
+    private func item(_ m: CaptureMode, icon: String, label: LocalizedStringKey) -> some View {
         Button { mode = m } label: {
             VStack(spacing: 2) {
                 Image(systemName: icon).font(.system(size: 15, weight: .semibold))
@@ -226,8 +226,11 @@ struct SettingsView: View {
                         Button {
                             showPaywall = true
                         } label: {
-                            Label(purchases.product.map { "Liberar acesso completo (\($0.displayPrice))" }
-                                  ?? "Liberar acesso completo", systemImage: "lock.open")
+                            if let p = purchases.product {
+                                Label("Liberar acesso completo (\(p.displayPrice))", systemImage: "lock.open")
+                            } else {
+                                Label("Liberar acesso completo", systemImage: "lock.open")
+                            }
                         }
                         Button("Restaurar compras") { Task { await purchases.restore() } }
                             .disabled(purchases.busy)
@@ -246,7 +249,7 @@ struct SettingsView: View {
                     .pickerStyle(.segmented)
                     if model.captureMode.videos {
                         VStack(alignment: .leading) {
-                            Text("Duração do clipe: \(String(format: "%.1f", model.clipLength)) s (≈\(String(format: "%.1f", model.clipLength * 0.68)) s antes do golpe)")
+                            Text("Duração do clipe: \(model.clipLength.formatted(.number.precision(.fractionLength(1)))) s (≈\((model.clipLength * 0.68).formatted(.number.precision(.fractionLength(1)))) s antes do golpe)")
                             Slider(value: $model.clipLength, in: 3...6, step: 0.5)
                         }
                         Stepper("Guardar os \(store.clipKeepCount) melhores vídeos por sessão",
@@ -273,7 +276,7 @@ struct SettingsView: View {
                         Slider(value: $model.settings.baseThreshold, in: 0.4...0.9)
                     }
                     VStack(alignment: .leading) {
-                        Text("Sensibilidade ao golpe: \(String(format: "%.1f", model.settings.actionSensitivity))×")
+                        Text("Sensibilidade ao golpe: \(model.settings.actionSensitivity.formatted(.number.precision(.fractionLength(1))))×")
                         Slider(value: $model.settings.actionSensitivity, in: 0.5...2.0)
                     }
                 } header: {

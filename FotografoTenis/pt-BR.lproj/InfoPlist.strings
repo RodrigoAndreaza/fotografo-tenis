@@ -1,0 +1,4 @@
+/* Textos dos pedidos de permissão do iOS. */
+
+"NSCameraUsageDescription" = "O Smashot usa a câmera para observar a cena e fotografar você jogando.";
+"NSPhotoLibraryAddUsageDescription" = "Para salvar as melhores fotos na sua galeria.";

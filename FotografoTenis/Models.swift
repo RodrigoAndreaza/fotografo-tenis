@@ -9,11 +9,11 @@ enum MomentCategory: String, Codable, CaseIterable {
 
     var label: String {
         switch self {
-        case .acao: return "Golpe"
-        case .saque: return "Saque"
-        case .movimento: return "Deslocamento"
-        case .expressao: return "Expressão"
-        case .geral: return "Geral"
+        case .acao: return String(localized: "Golpe")
+        case .saque: return String(localized: "Saque")
+        case .movimento: return String(localized: "Deslocamento")
+        case .expressao: return String(localized: "Expressão")
+        case .geral: return String(localized: "Geral")
         }
     }
 }
@@ -24,9 +24,9 @@ enum CaptureMode: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var label: String {
         switch self {
-        case .fotos: return "Fotos"
-        case .videos: return "Vídeos"
-        case .ambos: return "Fotos + vídeos"
+        case .fotos: return String(localized: "Fotos")
+        case .videos: return String(localized: "Vídeos")
+        case .ambos: return String(localized: "Fotos + vídeos")
         }
     }
     var photos: Bool { self != .videos }

@@ -79,7 +79,7 @@ struct PaywallView: View {
         .task { if purchases.product == nil { await purchases.load() } }
     }
 
-    private func benefit(_ icon: String, _ text: String) -> some View {
+    private func benefit(_ icon: String, _ text: LocalizedStringKey) -> some View {
         Label {
             Text(text)
         } icon: {

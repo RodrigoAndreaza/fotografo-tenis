@@ -77,7 +77,7 @@ struct GalleryView: View {
                 }
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     if selecting {
-                        Button(selected.count == items.count && !items.isEmpty ? "Desmarcar" : "Todos") {
+                        Button(selected.count == items.count && !items.isEmpty ? String(localized: "Desmarcar") : String(localized: "Todos")) {
                             if selected.count == items.count { selected.removeAll() } else { selected = Set(items.map { $0.id }) }
                         }
                         Button("OK") { selecting = false; selected.removeAll() }.bold()
@@ -91,7 +91,7 @@ struct GalleryView: View {
             .safeAreaInset(edge: .bottom) {
                 if selecting {
                     HStack {
-                        Text(selected.isEmpty ? "Toque para selecionar" : "\(selected.count) selecionado(s)")
+                        (selected.isEmpty ? Text("Toque para selecionar") : Text("\(selected.count) selecionado(s)"))
                             .font(.subheadline)
                         Spacer()
                         Button(role: .destructive) { confirmDeleteSelected = true } label: {
