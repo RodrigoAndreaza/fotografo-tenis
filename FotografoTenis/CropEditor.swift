@@ -196,7 +196,7 @@ struct CropScreen: View {
                     let w = Int(outSize.width), h = Int(outSize.height)
                     let mp = Double(w * h) / 1_000_000
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Saída: \(w)×\(h) px (\(String(format: "%.1f", mp)) MP)")
+                        Text("Saída: \(w)×\(h) px (\(mp.formatted(.number.precision(.fractionLength(1)))) MP)")
                             .font(.caption.bold().monospacedDigit())
                             .foregroundStyle(w >= 1080 ? .green : .orange)
                         if w < 1080 {
@@ -212,7 +212,7 @@ struct CropScreen: View {
                 Button {
                     save()
                 } label: {
-                    Label(saving ? "Salvando…" : "Salvar recorte", systemImage: "square.and.arrow.down")
+                    Label(saving ? String(localized: "Salvando…") : String(localized: "Salvar recorte"), systemImage: "square.and.arrow.down")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
@@ -251,7 +251,7 @@ struct CropScreen: View {
                 outSize = initial.size
                 image = img
             } else {
-                message = "Não foi possível abrir a foto."
+                message = String(localized: "Não foi possível abrir a foto.")
             }
         }
     }
@@ -262,7 +262,7 @@ struct CropScreen: View {
         message = nil
         store.exportCrop(image: img, rect: box.rect) { ok in
             saving = false
-            message = ok ? "Recorte salvo na galeria ✓" : "Não foi possível salvar (permita acesso às Fotos)."
+            message = ok ? String(localized: "Recorte salvo na galeria ✓") : String(localized: "Não foi possível salvar (permita acesso às Fotos).")
         }
     }
 }

@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Calibração
+%lld disparos</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Calibração
+%#@a@</string>
+		<key>a</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld disparo</string>
+			<key>other</key>
+			<string>%1$lld disparos</string>
+		</dict>
+	</dict>
+	<key>Fotografando
+%lld disparos</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Fotografando
+%#@a@</string>
+		<key>a</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld disparo</string>
+			<key>other</key>
+			<string>%1$lld disparos</string>
+		</dict>
+	</dict>
+	<key>Filmando
+%lld clipes</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Filmando
+%#@a@</string>
+		<key>a</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld clipe</string>
+			<key>other</key>
+			<string>%1$lld clipes</string>
+		</dict>
+	</dict>
+	<key>Fotos e vídeos
+%lld disparos · %lld clipes</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Fotos e vídeos
+%1$#@a@ · %2$#@b@</string>
+		<key>a</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld disparo</string>
+			<key>other</key>
+			<string>%1$lld disparos</string>
+		</dict>
+		<key>b</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%2$lld clipe</string>
+			<key>other</key>
+			<string>%2$lld clipes</string>
+		</dict>
+	</dict>
+	<key>%lld fotos · %lld vídeos
+%lld descartados</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@a@ · %2$#@b@
+%3$#@c@</string>
+		<key>a</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld foto</string>
+			<key>other</key>
+			<string>%1$lld fotos</string>
+		</dict>
+		<key>b</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%2$lld vídeo</string>
+			<key>other</key>
+			<string>%2$lld vídeos</string>
+		</dict>
+		<key>c</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%3$lld descartado</string>
+			<key>other</key>
+			<string>%3$lld descartados</string>
+		</dict>
+	</dict>
+	<key>%lld selecionado(s)</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@a@</string>
+		<key>a</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld selecionado</string>
+			<key>other</key>
+			<string>%1$lld selecionados</string>
+		</dict>
+	</dict>
+	<key>Apagar %lld item(ns) do app?</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@a@</string>
+		<key>a</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Apagar %1$lld item do app?</string>
+			<key>other</key>
+			<string>Apagar %1$lld itens do app?</string>
+		</dict>
+	</dict>
+</dict>
+</plist>

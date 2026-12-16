@@ -42,6 +42,13 @@ jobs:
           grep -q "BUILD SUCCEEDED" build.log
           test -d build/Release-iphoneos/FotografoTenis.app
 
+      - name: Conferir traduções (inglês e espanhol)
+        run: |
+          set -o pipefail
+          xcodebuild -exportLocalizations -project FotografoTenis.xcodeproj \
+            -localizationPath build/loc -exportLanguage en 2>&1 | tail -20
+          python3 scripts/check_localization.py "build/loc/en.xcloc/Localized Contents/en.xliff" FotografoTenis
+
       - name: Empacotar IPA
         run: |
           mkdir -p Payload

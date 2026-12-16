@@ -87,7 +87,7 @@ struct ScoreHUD: View {
     var body: some View {
         let b = stats.breakdown
         VStack(alignment: .leading, spacing: 4) {
-            Text(b.hasSubject ? b.category.label.uppercased() : "SEM JOGADOR")
+            Text(b.hasSubject ? b.category.label.uppercased() : String(localized: "SEM JOGADOR"))
                 .font(.caption.bold())
             bar("Total", b.total, marker: b.threshold, tint: .yellow)
             bar("Qualidade", b.quality)
@@ -110,7 +110,7 @@ struct ScoreHUD: View {
         .background(.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 10))
     }
 
-    private func bar(_ label: String, _ v: Double, marker: Double? = nil, tint: Color = .green) -> some View {
+    private func bar(_ label: LocalizedStringKey, _ v: Double, marker: Double? = nil, tint: Color = .green) -> some View {
         HStack(spacing: 6) {
             Text(label).font(.caption2).frame(width: 72, alignment: .leading)
             GeometryReader { g in
