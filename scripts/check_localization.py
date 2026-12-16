@@ -33,12 +33,19 @@ def main() -> int:
     root = ET.parse(xliff).getroot()
     sources = set()
     for f in root.findall("x:file", ns):
-        if not f.get("original", "").endswith("Localizable.strings"):
+        original = f.get("original", "")
+        units = list(f.iter("{urn:oasis:names:tc:xliff:document:1.2}trans-unit"))
+        print(f"arquivo no export: {original} ({len(units)} textos)")
+        if "Localizable" not in original:
             continue
-        for unit in f.iter("{urn:oasis:names:tc:xliff:document:1.2}trans-unit"):
-            src = unit.find("x:source", ns)
-            if src is not None and src.text:
-                sources.add(src.text)
+        for unit in units:
+            # O id é a chave usada no código (com %lld); o <source> pode vir reescrito.
+            key = unit.get("id", "")
+            if original.endswith(".stringsdict"):
+                # Plurais aparecem como "/chave:dict/variavel:dict/one:dict/:string".
+                key = key.lstrip("/").split(":dict/")[0]
+            if key:
+                sources.add(key)
     if not sources:
         print("Nenhum texto extraído do código: algo deu errado na exportação.")
         return 1

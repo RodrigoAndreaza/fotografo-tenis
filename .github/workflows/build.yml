@@ -49,6 +49,12 @@ jobs:
             -localizationPath build/loc -exportLanguage en 2>&1 | tail -20
           python3 scripts/check_localization.py "build/loc/en.xcloc/Localized Contents/en.xliff" FotografoTenis
 
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: traducoes-export
+          path: build/loc
+
       - name: Empacotar IPA
         run: |
           mkdir -p Payload
