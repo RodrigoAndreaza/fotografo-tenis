@@ -38,22 +38,13 @@ jobs:
             -configuration Release -sdk iphoneos \
             SYMROOT="$PWD/build" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            SWIFT_EMIT_LOC_STRINGS=YES \
             build 2>&1 | tee build.log | grep -E "\.swift:[0-9]+:[0-9]+: (error|warning)|error:|BUILD (SUCCEEDED|FAILED)" || true
           grep -q "BUILD SUCCEEDED" build.log
           test -d build/Release-iphoneos/FotografoTenis.app
 
       - name: Conferir traduções (inglês e espanhol)
-        run: |
-          set -o pipefail
-          xcodebuild -exportLocalizations -project FotografoTenis.xcodeproj \
-            -localizationPath build/loc -exportLanguage en 2>&1 | tail -20
-          python3 scripts/check_localization.py "build/loc/en.xcloc/Localized Contents/en.xliff" FotografoTenis
-
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: traducoes-export
-          path: build/loc
+        run: python3 scripts/check_localization.py . FotografoTenis
 
       - name: Empacotar IPA
         run: |

@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
 """Confere as traduções do app.
 
-Uso: check_localization.py <arquivo .xliff exportado pelo Xcode> <pasta FotografoTenis>
+Uso: check_localization.py <pasta da compilação> <pasta FotografoTenis>
 
-O Xcode extrai do código todos os textos traduzíveis (chave = texto em português).
+Na compilação com SWIFT_EMIT_LOC_STRINGS=YES o compilador grava, para cada arquivo
+Swift, os textos traduzíveis em arquivos .stringsdata (chave = texto em português,
+com os marcadores reais, como %lld para números inteiros).
 Este script falha se algum texto do código não tiver tradução em inglês ou espanhol,
 ou se algum arquivo de tradução tiver uma chave que não existe mais no código
-(o que costuma indicar marcador errado, como %d no lugar de %lld).
+(o que costuma indicar marcador errado, como %@ no lugar de %lld).
 """
+import json
 import plistlib
 import re
 import sys
-import xml.etree.ElementTree as ET
 from pathlib import Path
 
 # Textos que não precisam de tradução (iguais nas três línguas).
@@ -27,28 +29,29 @@ def read_strings(path: Path) -> set[str]:
     return keys
 
 
+def load_stringsdata(path: Path):
+    raw = path.read_bytes()
+    try:
+        return json.loads(raw)
+    except ValueError:
+        return plistlib.loads(raw)
+
+
 def main() -> int:
-    xliff, app = Path(sys.argv[1]), Path(sys.argv[2])
-    ns = {"x": "urn:oasis:names:tc:xliff:document:1.2"}
-    root = ET.parse(xliff).getroot()
-    sources = set()
-    for f in root.findall("x:file", ns):
-        original = f.get("original", "")
-        units = list(f.iter("{urn:oasis:names:tc:xliff:document:1.2}trans-unit"))
-        print(f"arquivo no export: {original} ({len(units)} textos)")
-        if "Localizable" not in original:
-            continue
-        for unit in units:
-            # O id é a chave usada no código (com %lld); o <source> pode vir reescrito.
-            key = unit.get("id", "")
-            if original.endswith(".stringsdict"):
-                # Plurais aparecem como "/chave:dict/variavel:dict/one:dict/:string".
-                key = key.lstrip("/").split(":dict/")[0]
-            if key:
-                sources.add(key)
-    if not sources:
-        print("Nenhum texto extraído do código: algo deu errado na exportação.")
+    build, app = Path(sys.argv[1]), Path(sys.argv[2])
+    files = sorted(build.rglob("*.stringsdata"))
+    if not files:
+        print("Nenhum .stringsdata encontrado: a compilação não extraiu os textos.")
         return 1
+    sources = set()
+    for f in files:
+        data = load_stringsdata(f)
+        for table, entries in data.get("tables", {}).items():
+            if table != "Localizable":
+                print(f"tabela inesperada {table!r} em {f.name}")
+            for e in entries:
+                sources.add(e["key"])
+    print(f"{len(files)} arquivos .stringsdata, {len(sources)} textos extraídos do código.")
 
     ok = True
     for lang in ("en", "es"):
@@ -63,7 +66,6 @@ def main() -> int:
         for s in unused:
             print(f"[{lang}] chave que não existe no código: {s!r}")
         ok = ok and not missing and not unused
-    print(f"{len(sources)} textos extraídos do código.")
     return 0 if ok else 1
 
 
