@@ -14,6 +14,7 @@ LOCS = {
     "pt-BR": ("Smashot Completo", "Fotos sem limite por sessão, para sempre."),
     "es-ES": ("Smashot Completo", "Fotos sin límite por sesión, para siempre."),
     "en-US": ("Smashot Full Access", "Unlimited photos per session, forever."),
+    "es-MX": ("Smashot Completo", "Fotos sin límite por sesión, para siempre."),
 }
 API = "https://api.appstoreconnect.apple.com"
 
@@ -211,5 +212,46 @@ def screenshot():
     verify()
 
 
+def latam():
+    """Adiciona os textos que faltarem (es-MX) e mostra onde o app e a compra estão à venda."""
+    aid = app_id()
+    iap = [i for i in existing(aid) if i["attributes"].get("productId") == PRODUCT_ID][0]["id"]
+    r = call("GET", f"/v2/inAppPurchases/{iap}/inAppPurchaseLocalizations", params={"limit": 50})
+    have = {l["attributes"]["locale"] for l in r.json().get("data", [])} if r.ok else set()
+    for loc, (name, desc) in LOCS.items():
+        if loc in have:
+            continue
+        r = call("POST", "/v1/inAppPurchaseLocalizations", json={"data": {"type": "inAppPurchaseLocalizations",
+                 "attributes": {"locale": loc, "name": name, "description": desc},
+                 "relationships": {"inAppPurchaseV2": {"data": {"type": "inAppPurchases", "id": iap}}}}})
+        print("Texto novo", loc, "ok" if r.ok else "falhou")
+    verify()
+    watch = ["BRA", "USA", "MEX", "ARG", "CHL", "COL", "PER", "URY", "ESP", "DEU", "FRA", "CHN"]
+    r = call("GET", f"/v2/inAppPurchases/{iap}/inAppPurchaseAvailability")
+    if r.ok:
+        av = r.json()["data"]["id"]
+        ts = {t["id"] for t in pages(f"/v1/inAppPurchaseAvailabilities/{av}/availableTerritories")}
+        print("Compra à venda em", len(ts), "países;", {w: (w in ts) for w in watch})
+    r = call("GET", f"/v1/apps/{aid}/appAvailabilityV2")
+    if r.ok:
+        av = r.json()["data"]["id"]
+        rows = pages(f"/v2/appAvailabilities/{av}/territoryAvailabilities", {"include": "territory"})
+        on = {x["relationships"]["territory"]["data"]["id"] for x in rows if x["attributes"].get("available")}
+        print("App à venda em", len(on), "países;", {w: (w in on) for w in watch})
+    else:
+        print("Disponibilidade do app ainda não definida")
+    r = call("GET", f"/v1/apps/{aid}/appStoreVersions", params={"limit": 5, "include": "build"})
+    if r.ok:
+        for v in r.json()["data"]:
+            a = v["attributes"]
+            b = v["relationships"].get("build", {}).get("data")
+            print("Versão", a.get("versionString"), a.get("appStoreState"), "| build ligada:", "sim" if b else "não")
+    r = call("GET", f"/v1/apps/{aid}/builds", params={"limit": 3, "sort": "-uploadedDate"})
+    if r.ok:
+        for b in r.json()["data"]:
+            a = b["attributes"]
+            print("Build", a.get("version"), a.get("processingState"), "| expirada:", a.get("expired"))
+
+
 if __name__ == "__main__":
-    {"probe": probe, "create": create, "verify": verify, "screenshot": screenshot}[sys.argv[1]]()
+    {"probe": probe, "create": create, "verify": verify, "screenshot": screenshot, "latam": latam}[sys.argv[1]]()
