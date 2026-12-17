@@ -253,5 +253,46 @@ def latam():
             print("Build", a.get("version"), a.get("processingState"), "| expirada:", a.get("expired"))
 
 
+SELL = ["BRA", "USA", "MEX", "ARG", "CHL", "COL", "PER", "URY", "PRY", "BOL", "ECU", "VEN",
+        "CRI", "PAN", "GTM", "HND", "SLV", "NIC", "DOM"]
+
+
+def vender():
+    """App grátis (preço 0, EUA como base) e à venda só no Brasil, EUA e América Latina."""
+    aid = app_id()
+    pts = pages(f"/v1/apps/{aid}/appPricePoints", {"filter[territory]": "USA"})
+    free = [p for p in pts if float(p["attributes"].get("customerPrice") or 0) == 0][0]["id"]
+    r = call("POST", "/v1/appPriceSchedules", json={"data": {"type": "appPriceSchedules", "relationships": {
+        "app": {"data": {"type": "apps", "id": aid}},
+        "baseTerritory": {"data": {"type": "territories", "id": "USA"}},
+        "manualPrices": {"data": [{"type": "appPrices", "id": "${free}"}]}}},
+        "included": [{"type": "appPrices", "id": "${free}", "attributes": {"startDate": None},
+                      "relationships": {"appPricePoint": {"data": {"type": "appPricePoints", "id": free}}}}]})
+    print("Preço do app grátis:", "ok" if r.ok else "falhou")
+    terrs = [t["id"] for t in pages("/v1/territories")]
+    missing = [t for t in SELL if t not in terrs]
+    if missing:
+        print("Países fora da lista da Apple:", missing)
+    refs, inc = [], []
+    for n, t in enumerate(terrs):
+        ref = f"${{t{n}}}"
+        refs.append({"type": "territoryAvailabilities", "id": ref})
+        inc.append({"type": "territoryAvailabilities", "id": ref,
+                    "attributes": {"available": t in SELL, "releaseDate": None, "preOrderEnabled": False},
+                    "relationships": {"territory": {"data": {"type": "territories", "id": t}}}})
+    r = call("POST", "/v2/appAvailabilities", json={"data": {"type": "appAvailabilities",
+             "attributes": {"availableInNewTerritories": False},
+             "relationships": {"app": {"data": {"type": "apps", "id": aid}},
+                               "territoryAvailabilities": {"data": refs}}}, "included": inc})
+    print("Países do app:", "ok" if r.ok else "falhou")
+    r = call("GET", f"/v1/apps/{aid}/appPriceSchedule/manualPrices", params={"include": "appPricePoint,territory"})
+    if r.ok:
+        pp = {x["id"]: x for x in r.json().get("included", []) if x["type"] == "appPricePoints"}
+        for m in r.json()["data"]:
+            print("Preço do app", m["relationships"]["territory"]["data"]["id"] if m["relationships"].get("territory", {}).get("data") else "?",
+                  pp.get(m["relationships"]["appPricePoint"]["data"]["id"], {}).get("attributes", {}).get("customerPrice"))
+    latam()
+
+
 if __name__ == "__main__":
-    {"probe": probe, "create": create, "verify": verify, "screenshot": screenshot, "latam": latam}[sys.argv[1]]()
+    {"probe": probe, "create": create, "verify": verify, "screenshot": screenshot, "latam": latam, "vender": vender}[sys.argv[1]]()
