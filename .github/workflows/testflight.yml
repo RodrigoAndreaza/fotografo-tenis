@@ -63,6 +63,10 @@ jobs:
               raise SystemExit(1)
           PY
 
+      # O arquivo sai sem assinatura: cada máquina nova do GitHub criava um
+      # certificado de desenvolvimento na conta, até bater o limite da Apple.
+      # A assinatura acontece só no envio, com o certificado de distribuição
+      # gerenciado pela Apple (nuvem), sem criar certificado novo.
       - name: Arquivar
         run: |
           set -o pipefail
@@ -71,11 +75,8 @@ jobs:
             -configuration Release -destination "generic/platform=iOS" \
             -archivePath "$RUNNER_TEMP/Smashot.xcarchive" \
             CURRENT_PROJECT_VERSION=${{ github.run_number }} \
-            DEVELOPMENT_TEAM=$TEAM_ID CODE_SIGN_STYLE=Automatic \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$KEY_PATH" \
-            -authenticationKeyID "$KEY_ID" \
-            -authenticationKeyIssuerID "$ISSUER_ID" \
+            DEVELOPMENT_TEAM=$TEAM_ID \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             2>&1 | tee archive.log | grep -E "error:|warning: .*sign|ARCHIVE (SUCCEEDED|FAILED)" || true
           grep -q "ARCHIVE SUCCEEDED" archive.log
 
