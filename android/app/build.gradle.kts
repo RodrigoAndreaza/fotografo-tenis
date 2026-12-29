@@ -51,7 +51,7 @@ android {
         }
         // APK de teste para instalar no celular: igual ao da loja (compactado), só para arm64,
         // assinado com a chave de teste.
-        create("teste") {
+        create("celular") {
             initWith(getByName("release"))
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += "release"
