@@ -61,10 +61,10 @@ if grep -q "FATAL EXCEPTION" "$OUT/logcat.txt"; then
   exit 1
 fi
 # Prints reduzidos no log (para conferir as telas sem baixar o artefato).
+python3 -m pip install --quiet --user pillow >/dev/null 2>&1
 for f in "$OUT"/*.png; do
   small="${f%.png}-small.jpg"
-  if ffmpeg -loglevel error -y -i "$f" -vf scale=360:-1 -q:v 6 "$small"; then
-    echo "PRINT $(basename "$f") $(base64 -w0 "$small")"
-  fi
+  python3 -c "import sys; from PIL import Image; im=Image.open(sys.argv[1]).convert('RGB'); im.thumbnail((360,800)); im.save(sys.argv[2], quality=60)" "$f" "$small" \
+    && echo "PRINT $(basename "$f") $(base64 -w0 "$small")"
 done
 echo "Teste de fumaça ok"
