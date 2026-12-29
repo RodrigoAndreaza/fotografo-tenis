@@ -62,8 +62,9 @@ if grep -q "FATAL EXCEPTION" "$OUT/logcat.txt"; then
 fi
 # Prints reduzidos no log (para conferir as telas sem baixar o artefato).
 for f in "$OUT"/*.png; do
-  if command -v convert >/dev/null; then
-    echo "PRINT $(basename "$f") $(convert "$f" -resize 360x jpg:- | base64 -w0)"
+  small="${f%.png}-small.jpg"
+  if ffmpeg -loglevel error -y -i "$f" -vf scale=360:-1 -q:v 6 "$small"; then
+    echo "PRINT $(basename "$f") $(base64 -w0 "$small")"
   fi
 done
 echo "Teste de fumaça ok"
