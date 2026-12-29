@@ -64,7 +64,7 @@ class PhotoStore(private val context: Context, private val prefs: Prefs) {
         get() = currentSessionId?.let { s -> records.count { it.sessionId == s && !it.isVideo } } ?: 0
 
     fun setKeep(v: Int) { keepCount = v; prefs.keepCount = v; scheduleCurate(300) }
-    fun setAutoClean(v: Boolean) { autoClean = v; prefs.autoClean = v; scheduleCurate(300) }
+    fun changeAutoClean(v: Boolean) { autoClean = v; prefs.autoClean = v; scheduleCurate(300) }
 
     fun fileFor(r: PhotoRecord) = File(folder, r.fileName)
     fun newPhotoFile(id: String) = File(folder, "$id.jpg")

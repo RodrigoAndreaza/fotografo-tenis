@@ -56,7 +56,7 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         // App em segundo plano: encerra a sessão (a câmera é liberada pelo sistema).
-        model.setArmed(false)
+        model.changeArmed(false)
     }
 }
 

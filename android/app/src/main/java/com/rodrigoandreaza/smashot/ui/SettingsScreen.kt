@@ -110,7 +110,7 @@ fun SettingsScreen(model: AppModel, onClose: () -> Unit, onPaywall: () -> Unit) 
                 Footer(stringResource(R.string.decision_footer))
 
                 Section(stringResource(R.string.photo_selection)) {
-                    SwitchRow(stringResource(R.string.auto_curation), store.autoClean) { store.setAutoClean(it) }
+                    SwitchRow(stringResource(R.string.auto_curation), store.autoClean) { store.changeAutoClean(it) }
                     Stepper(stringResource(R.string.keep_best, store.keepCount), store.keepCount, 10, 100, 5, enabled = store.autoClean) {
                         store.setKeep(it)
                     }

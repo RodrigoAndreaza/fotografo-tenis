@@ -87,9 +87,9 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         pushSettings()
     }
 
-    fun toggleArmed() = setArmed(!armed)
+    fun toggleArmed() = changeArmed(!armed)
 
-    fun setArmed(v: Boolean) {
+    fun changeArmed(v: Boolean) {
         if (v == armed) return
         armed = v
         if (v) {
@@ -124,7 +124,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             freeStopped = true
         }
         if (first) main.post {
-            setArmed(false)
+            changeArmed(false)
             freeLimitReached = true
         }
         return false

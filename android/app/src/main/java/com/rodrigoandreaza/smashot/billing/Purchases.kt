@@ -93,7 +93,7 @@ class Purchases(private val context: Context, private val prefs: Prefs) {
                 }
                 val owned = list.filter { PRODUCT_ID in it.products && it.purchaseState == Purchase.PurchaseState.PURCHASED }
                 owned.forEach { acknowledge(it) }
-                setUnlocked(owned.isNotEmpty())
+                markUnlocked(owned.isNotEmpty())
                 if (restoring && owned.isEmpty()) fail(R.string.store_none_found)
                 restoring = false
                 busy = false
@@ -132,7 +132,7 @@ class Purchases(private val context: Context, private val prefs: Prefs) {
                 for (p in purchases.orEmpty()) {
                     if (PRODUCT_ID !in p.products) continue
                     when (p.purchaseState) {
-                        Purchase.PurchaseState.PURCHASED -> { acknowledge(p); setUnlocked(true) }
+                        Purchase.PurchaseState.PURCHASED -> { acknowledge(p); markUnlocked(true) }
                         Purchase.PurchaseState.PENDING -> fail(R.string.store_pending)
                         else -> {}
                     }
@@ -153,7 +153,7 @@ class Purchases(private val context: Context, private val prefs: Prefs) {
         }
     }
 
-    private fun setUnlocked(v: Boolean) {
+    private fun markUnlocked(v: Boolean) {
         unlocked = v
         prefs.unlocked = v
     }
