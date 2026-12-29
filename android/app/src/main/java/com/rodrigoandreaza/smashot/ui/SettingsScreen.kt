@@ -40,6 +40,7 @@ import com.rodrigoandreaza.smashot.AppModel
 import com.rodrigoandreaza.smashot.R
 import com.rodrigoandreaza.smashot.billing.Purchases
 import java.util.Locale
+import kotlin.math.roundToInt
 
 @Composable
 fun SettingsScreen(model: AppModel, onClose: () -> Unit, onPaywall: () -> Unit) {
@@ -83,7 +84,7 @@ fun SettingsScreen(model: AppModel, onClose: () -> Unit, onPaywall: () -> Unit) 
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         for (d in listOf(250, 500, 1000, 2000)) {
                             FilterChip(
-                                selected = (1 / s.shutter).toInt() == d,
+                                selected = (1 / s.shutter).roundToInt() == d,
                                 onClick = { model.updateSettings { it.copy(shutter = 1.0 / d) } },
                                 label = { Text("1/$d", fontSize = 12.sp) },
                             )
