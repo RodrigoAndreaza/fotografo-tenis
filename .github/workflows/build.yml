@@ -11,6 +11,8 @@ on:
       - 'scripts/build_og.py'
       - 'scripts/shots-overlay.json'
       - 'scripts/shots-poses.json'
+      - 'android/**'
+      - '.github/workflows/android.yml'
   workflow_dispatch:
 
 permissions:

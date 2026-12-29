@@ -1,0 +1,119 @@
+name: Android
+
+# Compila o Smashot para Android: testes da lógica, APK de teste e pacote da Play (AAB).
+on:
+  push:
+    paths:
+      - 'android/**'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Testes da lógica do fotógrafo
+        run: ./gradlew :core:test --stacktrace
+
+      - name: Compilar APK de teste
+        run: ./gradlew :app:assembleDebug --stacktrace
+
+      - name: Compilar APK de teste para celular (compactado, arm64)
+        run: ./gradlew :app:assembleCelular --stacktrace
+
+      - name: Compilar pacote da Play (AAB)
+        env:
+          SMASHOT_VERSION_CODE: ${{ github.run_number }}
+        run: ./gradlew :app:bundleRelease --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Smashot-android-teste-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Smashot-android-celular-apk
+          path: android/app/build/outputs/apk/celular/app-celular.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Smashot-android-play-aab
+          path: android/app/build/outputs/bundle/release/*.aab
+
+      # Link direto do APK de teste (sem login e sem zip), para instalar no celular.
+      - name: Publicar APK de teste como pré-lançamento
+        if: github.ref == 'refs/heads/android-app'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        working-directory: .
+        run: |
+          cp android/app/build/outputs/apk/celular/app-celular.apk Smashot-android-teste.apk
+          gh release create "android-teste-${{ github.run_number }}" Smashot-android-teste.apk \
+            --repo "${{ github.repository }}" --target "${{ github.sha }}" --prerelease \
+            --title "Android teste ${{ github.run_number }}" \
+            --notes "APK de teste do Smashot para Android (não é a versão da loja). Compra só funciona depois que o app estiver na Play."
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: relatorios
+          path: |
+            android/core/build/reports
+            android/app/build/reports
+
+  smoke:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Liberar aceleração do emulador
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: Smashot-android-teste-apk
+          path: apk
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: Smashot-android-celular-apk
+          path: apk
+
+      - name: Teste de fumaça no emulador
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated
+          disable-animations: true
+          script: bash android/scripts/smoke.sh apk/app-debug.apk smoke && bash android/scripts/smoke.sh apk/app-celular.apk smoke-celular
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: teste-de-fumaca
+          path: |
+            smoke
+            smoke-celular
