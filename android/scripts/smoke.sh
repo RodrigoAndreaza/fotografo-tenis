@@ -38,6 +38,7 @@ alive() {
   fi
 }
 
+adb uninstall $PKG >/dev/null 2>&1
 adb install -r "$APK" || exit 1
 adb shell pm grant $PKG android.permission.CAMERA
 adb logcat -c

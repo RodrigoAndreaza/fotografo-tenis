@@ -48,6 +48,11 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
+          name: Smashot-android-celular-apk
+          path: android/app/build/outputs/apk/celular/app-celular.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
           name: Smashot-android-play-aab
           path: android/app/build/outputs/bundle/release/*.aab
 
@@ -89,6 +94,11 @@ jobs:
           name: Smashot-android-teste-apk
           path: apk
 
+      - uses: actions/download-artifact@v4
+        with:
+          name: Smashot-android-celular-apk
+          path: apk
+
       - name: Teste de fumaça no emulador
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -98,10 +108,12 @@ jobs:
           profile: pixel_6
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated
           disable-animations: true
-          script: bash android/scripts/smoke.sh apk/app-debug.apk smoke
+          script: bash android/scripts/smoke.sh apk/app-debug.apk smoke && bash android/scripts/smoke.sh apk/app-celular.apk smoke-celular
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: teste-de-fumaca
-          path: smoke
+          path: |
+            smoke
+            smoke-celular
