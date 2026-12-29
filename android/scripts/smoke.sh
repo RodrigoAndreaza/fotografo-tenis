@@ -60,4 +60,10 @@ if grep -q "FATAL EXCEPTION" "$OUT/logcat.txt"; then
   grep -A20 "FATAL EXCEPTION" "$OUT/logcat.txt" | head -40
   exit 1
 fi
+# Prints reduzidos no log (para conferir as telas sem baixar o artefato).
+for f in "$OUT"/*.png; do
+  if command -v convert >/dev/null; then
+    echo "PRINT $(basename "$f") $(convert "$f" -resize 360x jpg:- | base64 -w0)"
+  fi
+done
 echo "Teste de fumaça ok"
