@@ -52,3 +52,37 @@ jobs:
           path: |
             android/core/build/reports
             android/app/build/reports
+
+  smoke:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Liberar aceleração do emulador
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: Smashot-android-teste-apk
+          path: apk
+
+      - name: Teste de fumaça no emulador
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated
+          disable-animations: true
+          script: bash android/scripts/smoke.sh apk/app-debug.apk smoke
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: teste-de-fumaca
+          path: smoke

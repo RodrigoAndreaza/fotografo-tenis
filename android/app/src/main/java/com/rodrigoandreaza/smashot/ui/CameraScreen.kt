@@ -48,6 +48,8 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -206,7 +208,8 @@ private fun RecordButton(armed: Boolean, onClick: () -> Unit) {
             .size(78.dp)
             .border(BorderStroke(4.dp, Color.White), CircleShape)
             .clip(CircleShape)
-            .clickable(onClickLabel = label, onClick = onClick),
+            .clickable(onClick = onClick)
+            .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
         if (armed) Box(Modifier.size(32.dp).clip(RoundedCornerShape(6.dp)).background(Color.Red))
