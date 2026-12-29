@@ -33,6 +33,9 @@ jobs:
       - name: Compilar APK de teste
         run: ./gradlew :app:assembleDebug --stacktrace
 
+      - name: Compilar APK de teste para celular (compactado, arm64)
+        run: ./gradlew :app:assembleTeste --stacktrace
+
       - name: Compilar pacote da Play (AAB)
         env:
           SMASHOT_VERSION_CODE: ${{ github.run_number }}
@@ -55,7 +58,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         working-directory: .
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk Smashot-android-teste.apk
+          cp android/app/build/outputs/apk/teste/app-teste.apk Smashot-android-teste.apk
           gh release create "android-teste-${{ github.run_number }}" Smashot-android-teste.apk \
             --repo "${{ github.repository }}" --target "${{ github.sha }}" --prerelease \
             --title "Android teste ${{ github.run_number }}" \

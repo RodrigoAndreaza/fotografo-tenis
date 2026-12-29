@@ -49,6 +49,14 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("upload")
         }
+        // APK de teste para instalar no celular: igual ao da loja (compactado), só para arm64,
+        // assinado com a chave de teste.
+        create("teste") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
+            ndk { abiFilters += "arm64-v8a" }
+        }
     }
 
     compileOptions {
