@@ -1,0 +1,54 @@
+name: Android
+
+# Compila o Smashot para Android: testes da lógica, APK de teste e pacote da Play (AAB).
+on:
+  push:
+    paths:
+      - 'android/**'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Testes da lógica do fotógrafo
+        run: ./gradlew :core:test --stacktrace
+
+      - name: Compilar APK de teste
+        run: ./gradlew :app:assembleDebug --stacktrace
+
+      - name: Compilar pacote da Play (AAB)
+        env:
+          SMASHOT_VERSION_CODE: ${{ github.run_number }}
+        run: ./gradlew :app:bundleRelease --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Smashot-android-teste-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Smashot-android-play-aab
+          path: android/app/build/outputs/bundle/release/*.aab
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: relatorios
+          path: |
+            android/core/build/reports
+            android/app/build/reports
