@@ -8,6 +8,9 @@ on:
       - '.github/workflows/android.yml'
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -44,6 +47,19 @@ jobs:
         with:
           name: Smashot-android-play-aab
           path: android/app/build/outputs/bundle/release/*.aab
+
+      # Link direto do APK de teste (sem login e sem zip), para instalar no celular.
+      - name: Publicar APK de teste como pré-lançamento
+        if: github.ref == 'refs/heads/android-app'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        working-directory: .
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk Smashot-android-teste.apk
+          gh release create "android-teste-${{ github.run_number }}" Smashot-android-teste.apk \
+            --repo "${{ github.repository }}" --target "${{ github.sha }}" --prerelease \
+            --title "Android teste ${{ github.run_number }}" \
+            --notes "APK de teste do Smashot para Android (não é a versão da loja). Compra só funciona depois que o app estiver na Play."
 
       - uses: actions/upload-artifact@v4
         if: failure()
